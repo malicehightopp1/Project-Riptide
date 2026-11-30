@@ -10,6 +10,8 @@ namespace CombatTags
 	UE_DEFINE_GAMEPLAY_TAG(State_Attacking, "State.Attacking");
 	UE_DEFINE_GAMEPLAY_TAG(State_ComboWindow, "State.ComboWindow");
 	
+	UE_DEFINE_GAMEPLAY_TAG(Ability_Attack_Light, "Ability.Attack.Light");
+	
 	UE_DEFINE_GAMEPLAY_TAG(Class_Warrior, "Class.Warrior");
 	UE_DEFINE_GAMEPLAY_TAG(Class_Tank, "Class.Tank");
 	UE_DEFINE_GAMEPLAY_TAG(Class_Mage, "Class.Mage");
