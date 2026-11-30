@@ -9,8 +9,8 @@ namespace CombatTags
 	//States
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_Dead);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_Attacking);
-	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Melee_Hit);
-	
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_ComboWindow);
+
 	//Classes
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Class_Warrior);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Class_Tank);
