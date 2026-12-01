@@ -12,6 +12,8 @@
 #include "GameplayAbilitySystems/Widgets/PlayerHUDWidget.h"
 #include "GameplayAbilitySystems/Widgets/StatsMenuWidget.h"
 
+#include "GameplayAbilitySystems/ElementalPowers/ConsumableInteractComponent.h"
+
 APlayerCharacter::APlayerCharacter(const FObjectInitializer& ObjectInitializer) : Super(ObjectInitializer) //this super is required because the base class constructor has it as well
 {
 	//false till we do movement
@@ -53,6 +55,9 @@ APlayerCharacter::APlayerCharacter(const FObjectInitializer& ObjectInitializer) 
 	//Camera Component setup
 	CameraComponent = CreateDefaultSubobject<UCameraComponent>(TEXT("CameraComponent"));
 	CameraComponent->SetupAttachment(CameraBoom);
+	
+	// Consumable Setup
+	ConsumableInteract = CreateDefaultSubobject<UConsumableInteractComponent>(TEXT("ConsumableInteract"));
 }
 
 #pragma region Player UI
@@ -97,6 +102,14 @@ void APlayerCharacter::ToggleStatsMenu()
 		PC->SetIgnoreLookInput(true);
 		bStatsMenuOpen = true;
 	}
+	
+	// Jose also added this Region of Code------------
+	
+	if (ConsumableInteract)
+	{
+		ConsumableInteract->CancelHold();
+	}
+	//------------------------------------------------
 }
 
 void APlayerCharacter::OnAbilitySystemInitialized()
@@ -252,6 +265,17 @@ void APlayerCharacter::SetupPlayerInputComponent(class UInputComponent* PlayerIn
 			UE_LOG(LogTemp,Warning,TEXT("Stats menu action has been binded"))
 		}
 
+		// Jose Added this Region of Code-----------------------------------------------
+		
+		//Consumable hold-to-interact
+		if (InteractAction)
+		{
+			EnhancedInputComponent->BindAction(InteractAction, ETriggerEvent::Started,   this, &APlayerCharacter::HandleInteractPressed);
+			EnhancedInputComponent->BindAction(InteractAction, ETriggerEvent::Completed, this, &APlayerCharacter::HandleInteractReleased);
+			EnhancedInputComponent->BindAction(InteractAction, ETriggerEvent::Canceled,  this, &APlayerCharacter::HandleInteractReleased);
+		}
+		//------------------------------------------------------------------------------
+		
 		UE_LOG(LogTemp, Warning, TEXT("Input Actions Have been binded!"))
 		
 		//For input binding of the abilties
@@ -285,6 +309,30 @@ void APlayerCharacter::HandleAbilityInputReleased(FGameplayTag InputTag)
 		CombatAbilitySystemComponent->AbilityInputTagReleased(InputTag);
 	}
 }
+
+// Jose also added this Region of Code---------------------------------
+
+void APlayerCharacter::HandleInteractPressed(const struct FInputActionValue& InputActionValue)
+{
+	if (bStatsMenuOpen)
+	{
+		return;
+	}
+	if (ConsumableInteract)
+	{
+		ConsumableInteract->BeginHold();
+	}
+}
+
+void APlayerCharacter::HandleInteractReleased(const struct FInputActionValue& InputActionValue)
+{
+	if (ConsumableInteract)
+	{
+		ConsumableInteract->CancelHold();
+	}
+}
+
+//----------------------------------------------------------------------
 
 void APlayerCharacter::BeginPlay()
 {
