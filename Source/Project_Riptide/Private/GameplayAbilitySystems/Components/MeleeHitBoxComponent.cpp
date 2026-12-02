@@ -24,6 +24,13 @@ void UMeleeHitBoxComponent::BeginTrace(float RadiusOverride)
 	ActiveRadius = RadiusOverride > 0.0f ? RadiusOverride : DefaultRadius;
 	HitThisSwing.Reset();
 	SampleBladePoints(PreviousPoints);
+	USkeletalMeshComponent* SkelMesh = Cast<USkeletalMeshComponent>(TraceSource);
+	UE_LOG(LogTemp, Warning, TEXT("[HITBOX] Begin | component=%s | meshAsset=%s | start=%s | end=%s | actor=%s"),
+		*GetNameSafe(TraceSource),
+		SkelMesh ? *GetNameSafe(SkelMesh->GetSkeletalMeshAsset()) : TEXT("not a skeletal mesh"),
+		*TraceSource->GetSocketLocation(StartSocket).ToString(),
+		*TraceSource->GetSocketLocation(EndSocket).ToString(),
+		*GetOwner()->GetActorLocation().ToString());
 	bTracing = true;
 	SetComponentTickEnabled(true);
 }

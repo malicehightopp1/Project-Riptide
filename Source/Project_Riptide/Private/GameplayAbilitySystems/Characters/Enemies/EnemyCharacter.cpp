@@ -6,17 +6,20 @@
 #include "Components/CapsuleComponent.h"
 #include "Components/WidgetComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "GameplayAbilitySystems/Components/MeleeHitBoxComponent.h"
 #include "GameplayAbilitySystems/Widgets/PlayerHUDWidget.h"
 
 AEnemyCharacter::AEnemyCharacter(const FObjectInitializer& ObjectInitializer) : Super(ObjectInitializer)
 {
-	//Without this, spawned enemies never get an AI controller -> PossessedBy never runs -> no stats
-	AutoPossessAI = EAutoPossessAI::PlacedInWorldOrSpawned;
+	
+	AutoPossessAI = EAutoPossessAI::PlacedInWorldOrSpawned; //placed AND spawned enemies get a brain
 
-	//Enemies face the way they move (for when AI is added)
+	//Turn with the controller, so SetFocus makes it face the player
 	bUseControllerRotationYaw = false;
-	GetCharacterMovement()->bOrientRotationToMovement = true;
-	GetCharacterMovement()->RotationRate = FRotator(0.0f, 540.0f, 0.0f);
+	GetCharacterMovement()->bOrientRotationToMovement = false;
+	GetCharacterMovement()->bUseControllerDesiredRotation = true;
+	GetCharacterMovement()->RotationRate = FRotator(0.0f, 360.0f, 0.0f);
+	GetCharacterMovement()->MaxWalkSpeed = 350.0f;
 	
 	HealthBarWidget = CreateDefaultSubobject<UWidgetComponent>(TEXT("HealthBarWidget"));
 	HealthBarWidget->SetupAttachment(RootComponent);
@@ -41,11 +44,19 @@ void AEnemyCharacter::BeginPlay()
 
 void AEnemyCharacter::OnDeath(AActor* Killer)
 {
-	UE_LOG(LogTemp, Warning, TEXT("[DEATH] EnemyCharacter::OnDeath on %s"), *GetName()); //TEMP
-	Super::OnDeath(Killer); //adds State.Dead + stops movement
+	UE_LOG(LogTemp, Warning, TEXT("[DEATH] EnemyCharacter::OnDeath on %s"), *GetName());
+	Super::OnDeath(Killer); 
 
-	HealthBarWidget->SetVisibility(false);
-	
+	if (HealthBarWidget)
+	{
+		HealthBarWidget->SetVisibility(false);
+	}
+
+	if (MeleeHitbox)
+	{
+		MeleeHitbox->EndTrace();//swing that was mid-trace can't keep hitting after death
+	}
+
 	//Stop the AI and stop blocking the player
 	DetachFromControllerPendingDestroy();
 	GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
