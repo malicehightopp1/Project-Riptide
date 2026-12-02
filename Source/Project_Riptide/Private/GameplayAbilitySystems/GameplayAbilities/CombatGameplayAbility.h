@@ -15,7 +15,8 @@ class UCombatGameplayAbility : public UGameplayAbility
 	GENERATED_BODY()
 	
 public:
-	UCombatGameplayAbility();
+	UCombatGameplayAbility(); // <---- Moved this to public //
+	
 	UPROPERTY(EditDefaultsOnly, Category = "Input", meta = (Categories = "Input")) FGameplayTag InputTag;
 	
 	UFUNCTION(BlueprintCallable, Category = "Damage") void ApplyDamageToTarget(AActor* TargetActor, float BaseDamage, bool bIsPowerDamage = false, UPARAM(meta = (Categories = "Affinity")) FGameplayTag AffinityTag = FGameplayTag());

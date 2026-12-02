@@ -110,4 +110,15 @@ private:
 	UPROPERTY(EditDefaultsOnly, Category = "Input") class UInputAction* LookAction;
 	UPROPERTY(EditDefaultsOnly, Category = "Input") class UInputAction* MoveAction;
 	UPROPERTY(EditDefaultsOnly, Category = "Input") class UInputAction* JumpAction;
+	
+	//----------------------------------------------------------------------------------//
+	//									Consumables
+	//----------------------------------------------------------------------------------//
+public:
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Consumables") TObjectPtr<class UConsumableInteractComponent> ConsumableInteract;
+
+private:
+	UPROPERTY(EditDefaultsOnly, Category = "Input") class UInputAction* InteractAction;
+	void HandleInteractPressed(const struct FInputActionValue& InputActionValue);
+	void HandleInteractReleased(const struct FInputActionValue& InputActionValue);
 };
