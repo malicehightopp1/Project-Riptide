@@ -16,6 +16,8 @@ class APlayerCharacter : public ABaseCharacter
 	GENERATED_BODY()
 	
 public:
+	void BeginPlay();
+	
 	APlayerCharacter(const FObjectInitializer& ObjectInitializer);
 	
 	//----------------------------------------------------------------------------------//
