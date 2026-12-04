@@ -16,18 +16,17 @@ class UStatRowWidget : public UUserWidget
 	GENERATED_BODY()
 		
 public:
-	//Which stat this row shows - set on each row you place in WBP_StatsMenu
 	UPROPERTY(EditAnywhere, Category = "Stat Row") FGameplayAttribute Stat;
 	
 	//Updates the number and turns the + button on/off
 	void RefreshRow(class UAbilitySystemComponent* ASC, bool bCanLevelUp);
 
 protected:
-	virtual void NativePreConstruct() override;	//runs in the designer too - shows the stat name
-	virtual void NativeOnInitialized() override;	//runs once - bind the button
+	virtual void NativePreConstruct() override;
+	virtual void NativeOnInitialized() override;
 	
 	//----------------------------------------------------------------------------------//
-	//					Widgets - names MUST match WBP_StatRow exactly
+	//										Widgets
 	//----------------------------------------------------------------------------------//
 	
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<class UTextBlock> StatNameText;

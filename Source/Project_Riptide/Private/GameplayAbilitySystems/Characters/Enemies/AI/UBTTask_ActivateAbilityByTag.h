@@ -20,7 +20,7 @@ public:
 	UUBTTask_ActivateAbilityByTag();
 
 	//it picks one at random each time - could just be a random weight in blurprint
-	UPROPERTY(EditAnywhere, Category = "Ability", meta = (Categories = "Ability")) FGameplayTagContainer AbilityTags;
+	UPROPERTY(EditAnywhere, Category = "Ability") FGameplayTagContainer AbilityTags;
 
 protected:
 	virtual EBTNodeResult::Type ExecuteTask(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory) override;

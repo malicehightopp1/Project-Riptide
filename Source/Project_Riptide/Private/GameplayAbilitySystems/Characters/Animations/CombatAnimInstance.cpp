@@ -30,6 +30,14 @@ void UCombatAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 			return;
 		}
 	}
+	if (const ACharacter* Character = Cast<ACharacter>(TryGetPawnOwner()))
+	{
+		const UCharacterMovementComponent* Move = Character->GetCharacterMovement();
+
+		bIsFalling = Move && Move->IsFalling();
+		VerticalVelocity = Character->GetVelocity().Z;
+		bIsJumping = bIsFalling && VerticalVelocity > 0.0f;
+	}
 
 	const FVector Velocity = MovementComponent->Velocity;
 

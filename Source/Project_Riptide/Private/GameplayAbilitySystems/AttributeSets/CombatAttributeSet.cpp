@@ -103,7 +103,7 @@ void UCombatAttributeSet::PostGameplayEffectExecute(const struct FGameplayEffect
 	{
 		SetStamina(FMath::Clamp(GetStamina(), 0.0f, GetMaxStamina()));
 	}
-	else if (Attribute == GetMaxManaAttribute())
+	else if (Attribute == GetManaAttribute()) //Brandin - this was bugged with max mana but fixed now
 	{
 		SetMana(FMath::Clamp(GetMana(), 0.0f, GetMaxMana()));
 	}

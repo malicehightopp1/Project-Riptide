@@ -16,18 +16,16 @@ class UMainMenuWidget : public UUserWidget
 	GENERATED_BODY()
 	
 public:
-	//The map Start loads - pick it in WBP_MainMenu's Class Defaults
 	UPROPERTY(EditDefaultsOnly, Category = "Menu") TSoftObjectPtr<UWorld> GameplayLevel;
 	
-	//Called by a class card when clicked - saves the class and highlights that card
 	void SelectClass(ECharacterClass NewClass);
 
 protected:
-	virtual void NativeOnInitialized() override;	//runs once - bind buttons, find cards
-	virtual void NativeConstruct() override;		//runs each time it's shown - reset the page
+	virtual void NativeOnInitialized() override;
+	virtual void NativeConstruct() override;
 	
 	//----------------------------------------------------------------------------------//
-	//					Widgets - names MUST match WBP_MainMenu exactly
+	//										Widgets
 	//----------------------------------------------------------------------------------//
 	
 	//Flips pages: 0 = Main, 1 = Class Select
@@ -37,7 +35,7 @@ protected:
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<class UButton> PlayButton;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<class UButton> QuitButton;
 	
-	//Class select page (the cards are found automatically - no names needed)
+	//Class select page
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<class UButton> BackButton;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<class UButton> StartButton;
 

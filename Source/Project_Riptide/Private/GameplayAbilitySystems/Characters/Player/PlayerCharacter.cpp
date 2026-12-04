@@ -13,6 +13,7 @@
 #include "GameplayAbilitySystems/Widgets/StatsMenuWidget.h"
 
 #include "GameplayAbilitySystems/ElementalPowers/ConsumableInteractComponent.h"
+#include "GameplayAbilitySystems/Tags/CombatGameplayTags.h"
 
 APlayerCharacter::APlayerCharacter(const FObjectInitializer& ObjectInitializer) : Super(ObjectInitializer) //this super is required because the base class constructor has it as well
 {
@@ -58,6 +59,11 @@ APlayerCharacter::APlayerCharacter(const FObjectInitializer& ObjectInitializer) 
 	
 	// Consumable Setup
 	ConsumableInteract = CreateDefaultSubobject<UConsumableInteractComponent>(TEXT("ConsumableInteract"));
+	
+	//Jumping setup
+	GetCharacterMovement()->JumpZVelocity = 250.0f; //jump height
+	GetCharacterMovement()->AirControl = 0.35f;     //how much you can steer mid-air
+	JumpMaxHoldTime = 0.2f; 
 }
 
 #pragma region Player UI
@@ -273,7 +279,9 @@ void APlayerCharacter::SetupPlayerInputComponent(class UInputComponent* PlayerIn
 		EnhancedInputComponent->BindAction(MoveAction, ETriggerEvent::Triggered, this, &APlayerCharacter::HandleMoveInput);
 
 		//Player Jump
-		EnhancedInputComponent->BindAction(JumpAction, ETriggerEvent::Triggered, this, &APlayerCharacter::HandleJumpInput);
+		EnhancedInputComponent->BindAction(JumpAction, ETriggerEvent::Started, this, &APlayerCharacter::HandleJumpInput);
+		EnhancedInputComponent->BindAction(JumpAction, ETriggerEvent::Completed, this, &ACharacter::StopJumping);
+		
 		//Make sure exists first
 		if (StatsMenuAction)
 		{
@@ -394,6 +402,10 @@ void APlayerCharacter::HandleMoveInput(const struct FInputActionValue& InputActi
 
 void APlayerCharacter::HandleJumpInput(const struct FInputActionValue& InputActionValue)
 {
+	if (CombatAbilitySystemComponent && CombatAbilitySystemComponent->HasMatchingGameplayTag(CombatTags::State_Attacking))
+	{
+		return; //finish the attack first
+	}
 	Jump(); //We dont need a "HandleJumpInput" technically we could just call jump, but for consistency we will use it 
 }
 #pragma endregion Player Locomotion/Input Actions

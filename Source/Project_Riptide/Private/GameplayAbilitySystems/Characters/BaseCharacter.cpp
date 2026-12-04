@@ -37,6 +37,9 @@ ABaseCharacter::ABaseCharacter(const FObjectInitializer& ObjectInitializer) : Su
 	//Initial Capsule size
 	GetCapsuleComponent()->InitCapsuleSize(CapsuleInitWidth,CapsuleInitHeight);
 	
+	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
+	GetMesh()->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
+	
 	MeleeHitbox = CreateDefaultSubobject<UMeleeHitBoxComponent>(TEXT("MeleeHitbox"));
 }
 
@@ -138,17 +141,14 @@ void ABaseCharacter::ApplyStartupEffects()
 	
 	bStartupEffectsApplied = true;
 
-	ApplyEffectToSelf(GetStatsEffect(), StartupEffectLevel); //1. class stats (GE_Warrior)
-	ApplyEffectToSelf(StartupEffects, StartupEffectLevel); //2. derived stats (GE_StatSetup)
-	ApplyEffectToSelf(RefillVitalsEffect); //3. fill pools (GE_RefillStats)
-
+	ApplyEffectToSelf(GetStatsEffect(), StartupEffectLevel); 
+	ApplyEffectToSelf(StartupEffects, StartupEffectLevel); 
+	ApplyEffectToSelf(RefillVitalsEffect); 
+	ApplyEffectToSelf(RegenEffect); 
+	
 	if (GEngine && CombatAttributeSet)
 	{
-		GEngine->AddOnScreenDebugMessage(-1, 15.0f, FColor::Green, FString::Printf(
-			TEXT("HP %.0f / %.0f   |   Stamina %.0f / %.0f   |   Mana %.0f / %.0f"),
-			CombatAttributeSet->GetHealth(),  CombatAttributeSet->GetMaxHealth(),
-			CombatAttributeSet->GetStamina(), CombatAttributeSet->GetMaxStamina(),
-			CombatAttributeSet->GetMana(),    CombatAttributeSet->GetMaxMana()));
+		GEngine->AddOnScreenDebugMessage(-1, 15.0f, FColor::Green, FString::Printf(TEXT("HP %.0f / %.0f   |   Stamina %.0f / %.0f   |   Mana %.0f / %.0f"),CombatAttributeSet->GetHealth(),  CombatAttributeSet->GetMaxHealth(),CombatAttributeSet->GetStamina(), CombatAttributeSet->GetMaxStamina(),CombatAttributeSet->GetMana(),    CombatAttributeSet->GetMaxMana()));
 	}
 	
 	GrantStartupAbilities();   

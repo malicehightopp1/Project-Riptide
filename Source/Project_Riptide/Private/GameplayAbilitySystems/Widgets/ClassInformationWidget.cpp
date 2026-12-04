@@ -29,7 +29,6 @@ void UClassInformationWidget::NativeOnInitialized()
 #pragma region Selection
 void UClassInformationWidget::HandleSelectClicked()
 {
-	//The card sits inside the main menu - find it and tell it this class was picked
 	if (UMainMenuWidget* Menu = GetTypedOuter<UMainMenuWidget>())
 	{
 		Menu->SelectClass(CardClass);
@@ -57,6 +56,7 @@ void UClassInformationWidget::RefreshCard()
 	
 	switch (CardClass)
 	{
+		//Hard coded for now will be changed later
 		case ECharacterClass::Warrior:
 			ClassName = TEXT("Warrior");
 			Description = TEXT("Good with weapons.\n\nAffinity: Fire");
@@ -83,7 +83,7 @@ void UClassInformationWidget::RefreshCard()
 	DescriptionText->SetText(FText::FromString(Description));
 	
 	//----------------------------------------------------------------------------------//
-	//						Stats (read from the class GE)
+	//						Stats
 	//----------------------------------------------------------------------------------//
 	
 	const FString Stats = FString::Printf(TEXT("Vitality: %.0f\nEndurance: %.0f\nMind: %.0f"),GetStartingStat(UCombatAttributeSet::GetVitalityAttribute()),GetStartingStat(UCombatAttributeSet::GetEnduranceAttribute()),GetStartingStat(UCombatAttributeSet::GetMindAttribute()));
@@ -96,7 +96,6 @@ void UClassInformationWidget::RefreshCard()
 
 float UClassInformationWidget::GetStartingStat(const FGameplayAttribute& Stat) const
 {
-	//Base value - what the attribute set constructor starts every stat at (1)
 	float Value = Stat.GetNumericValue(GetDefault<UCombatAttributeSet>());
 	
 	if (!PlayerCharacterClass)
@@ -104,7 +103,6 @@ float UClassInformationWidget::GetStartingStat(const FGameplayAttribute& Stat) c
 		return Value;
 	}
 	
-	//Find this class's GE in BP_PlayerCharacter's Class Effects map
 	const APlayerCharacter* PlayerDefaults = PlayerCharacterClass->GetDefaultObject<APlayerCharacter>();
 	const TSubclassOf<UGameplayEffect>* ClassEffect = PlayerDefaults->ClassEffects.Find(CardClass);
 	if (!ClassEffect || !*ClassEffect)

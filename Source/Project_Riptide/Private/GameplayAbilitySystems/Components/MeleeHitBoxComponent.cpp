@@ -25,12 +25,6 @@ void UMeleeHitBoxComponent::BeginTrace(float RadiusOverride)
 	HitThisSwing.Reset();
 	SampleBladePoints(PreviousPoints);
 	USkeletalMeshComponent* SkelMesh = Cast<USkeletalMeshComponent>(TraceSource);
-	UE_LOG(LogTemp, Warning, TEXT("[HITBOX] Begin | component=%s | meshAsset=%s | start=%s | end=%s | actor=%s"),
-		*GetNameSafe(TraceSource),
-		SkelMesh ? *GetNameSafe(SkelMesh->GetSkeletalMeshAsset()) : TEXT("not a skeletal mesh"),
-		*TraceSource->GetSocketLocation(StartSocket).ToString(),
-		*TraceSource->GetSocketLocation(EndSocket).ToString(),
-		*GetOwner()->GetActorLocation().ToString());
 	bTracing = true;
 	SetComponentTickEnabled(true);
 }
@@ -100,7 +94,7 @@ void UMeleeHitBoxComponent::HandleHit(const FHitResult& Hit)
 	}
 	HitThisSwing.Add(HitActor);
 
-	UE_LOG(LogTemp, Warning, TEXT("[HITBOX] %s hit %s"), *GetNameSafe(GetOwner()), *GetNameSafe(HitActor)); //TEMP
+	UE_LOG(LogTemp, Warning, TEXT("[HITBOX] %s hit %s"), *GetNameSafe(GetOwner()), *GetNameSafe(HitActor));
 
 	//Tell our own ASC "I hit something" - the attack ability is listening for this
 	FGameplayEventData Payload;
