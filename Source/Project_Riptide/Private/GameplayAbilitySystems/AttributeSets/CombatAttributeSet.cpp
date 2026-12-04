@@ -89,6 +89,11 @@ void UCombatAttributeSet::PostGameplayEffectExecute(const struct FGameplayEffect
 		const float NewHealth = FMath::Clamp(OldHealth - Damage, 0.0f, GetMaxHealth());
 		SetHealth(NewHealth);
 		
+		//For setting the value of the damage text
+		if (ABaseCharacter* Owner = Cast<ABaseCharacter>(GetOwningActor()))
+		{
+			Owner->ShowDamageNumber(Damage);
+		}
 		//Player death called
 		if (OldHealth > 0.0f && NewHealth <= 0.0f)
 		{
@@ -103,7 +108,7 @@ void UCombatAttributeSet::PostGameplayEffectExecute(const struct FGameplayEffect
 	{
 		SetStamina(FMath::Clamp(GetStamina(), 0.0f, GetMaxStamina()));
 	}
-	else if (Attribute == GetMaxManaAttribute())
+	else if (Attribute == GetManaAttribute()) //Brandin - this was bugged with max mana but fixed now
 	{
 		SetMana(FMath::Clamp(GetMana(), 0.0f, GetMaxMana()));
 	}

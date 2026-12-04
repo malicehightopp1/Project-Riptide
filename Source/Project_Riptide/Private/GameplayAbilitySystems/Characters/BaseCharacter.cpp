@@ -10,6 +10,7 @@
 #include "GameplayAbilitySystems/Components/MeleeHitBoxComponent.h"
 #include "GameplayAbilitySystems/GameplayAbilities/CombatGameplayAbility.h"
 #include "GameplayAbilitySystems/Tags/CombatGameplayTags.h"
+#include "GameplayAbilitySystems/Widgets/DamageNumberActor.h"
 
 #pragma region Init Setup
 // Sets default values
@@ -36,6 +37,9 @@ ABaseCharacter::ABaseCharacter(const FObjectInitializer& ObjectInitializer) : Su
 	
 	//Initial Capsule size
 	GetCapsuleComponent()->InitCapsuleSize(CapsuleInitWidth,CapsuleInitHeight);
+	
+	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
+	GetMesh()->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
 	
 	MeleeHitbox = CreateDefaultSubobject<UMeleeHitBoxComponent>(TEXT("MeleeHitbox"));
 }
@@ -69,6 +73,21 @@ void ABaseCharacter::OnDeath(AActor* Killer)
 
 	GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	GetCharacterMovement()->DisableMovement();
+}
+
+void ABaseCharacter::ShowDamageNumber(float Amount)
+{
+	if (!DamageNumberWidget || Amount <= 0.0f)
+	{
+		return;
+	}
+	
+	const FVector SpawnLocation = GetActorLocation() + FVector(FMath::RandRange(-30.0f, 30.0f), FMath::RandRange(-30.0f, 30.0f), GetCapsuleComponent()->GetScaledCapsuleHalfHeight() + 20.0f);
+	
+	if (ADamageNumberActor* Number = GetWorld()->SpawnActor<ADamageNumberActor>(ADamageNumberActor::StaticClass(), SpawnLocation, FRotator::ZeroRotator))
+	{
+		Number->Init(Amount, DamageNumberWidgetColor, DamageNumberWidget);
+	}
 }
 
 // Called when the game starts or when spawned
@@ -138,17 +157,14 @@ void ABaseCharacter::ApplyStartupEffects()
 	
 	bStartupEffectsApplied = true;
 
-	ApplyEffectToSelf(GetStatsEffect(), StartupEffectLevel); //1. class stats (GE_Warrior)
-	ApplyEffectToSelf(StartupEffects, StartupEffectLevel); //2. derived stats (GE_StatSetup)
-	ApplyEffectToSelf(RefillVitalsEffect); //3. fill pools (GE_RefillStats)
-
+	ApplyEffectToSelf(GetStatsEffect(), StartupEffectLevel); 
+	ApplyEffectToSelf(StartupEffects, StartupEffectLevel); 
+	ApplyEffectToSelf(RefillVitalsEffect); 
+	ApplyEffectToSelf(RegenEffect); 
+	
 	if (GEngine && CombatAttributeSet)
 	{
-		GEngine->AddOnScreenDebugMessage(-1, 15.0f, FColor::Green, FString::Printf(
-			TEXT("HP %.0f / %.0f   |   Stamina %.0f / %.0f   |   Mana %.0f / %.0f"),
-			CombatAttributeSet->GetHealth(),  CombatAttributeSet->GetMaxHealth(),
-			CombatAttributeSet->GetStamina(), CombatAttributeSet->GetMaxStamina(),
-			CombatAttributeSet->GetMana(),    CombatAttributeSet->GetMaxMana()));
+		GEngine->AddOnScreenDebugMessage(-1, 15.0f, FColor::Green, FString::Printf(TEXT("HP %.0f / %.0f   |   Stamina %.0f / %.0f   |   Mana %.0f / %.0f"),CombatAttributeSet->GetHealth(),  CombatAttributeSet->GetMaxHealth(),CombatAttributeSet->GetStamina(), CombatAttributeSet->GetMaxStamina(),CombatAttributeSet->GetMana(),    CombatAttributeSet->GetMaxMana()));
 	}
 	
 	GrantStartupAbilities();   

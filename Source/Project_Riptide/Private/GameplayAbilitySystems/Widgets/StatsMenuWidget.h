@@ -26,7 +26,7 @@ public:
 protected:
 	virtual void NativeOnInitialized() override;
 	//----------------------------------------------------------------------------------//
-	//					Widgets - names MUST match WBP_StatsMenu exactly
+	//										Widgets
 	//----------------------------------------------------------------------------------//
 	
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<class UTextBlock> LevelText;

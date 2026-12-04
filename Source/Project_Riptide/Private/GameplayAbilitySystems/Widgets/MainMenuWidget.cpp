@@ -20,7 +20,7 @@ void UMainMenuWidget::NativeOnInitialized()
 	BackButton->OnClicked.AddDynamic(this, &UMainMenuWidget::HandleBackClicked);
 	StartButton->OnClicked.AddDynamic(this, &UMainMenuWidget::HandleStartClicked);
 	
-	//Find every class card in the layout - add or remove cards without touching code
+	//Find every class card in the layout
 	WidgetTree->ForEachWidget([this](UWidget* Widget)
 	{
 		if (UClassInformationWidget* Card = Cast<UClassInformationWidget>(Widget))

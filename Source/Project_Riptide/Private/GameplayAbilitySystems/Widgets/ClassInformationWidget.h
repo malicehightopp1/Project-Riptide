@@ -18,21 +18,19 @@ class UClassInformationWidget : public UUserWidget
 		GENERATED_BODY()
 	
 public:
-	//Which class this card shows - set on each card you place in WBP_MainMenu
 	UPROPERTY(EditAnywhere, Category = "Class Card") ECharacterClass CardClass = ECharacterClass::Warrior;
 	
 	//Turns the highlight on/off - the menu calls this
 	void SetSelected(bool bSelected);
 
 protected:
-	virtual void NativePreConstruct() override;	//runs in the designer too - so cards preview their info
-	virtual void NativeOnInitialized() override;//runs once - good for binding the button
+	virtual void NativePreConstruct() override;	
+	virtual void NativeOnInitialized() override;
 	
 	//----------------------------------------------------------------------------------//
 	//									Card settings
 	//----------------------------------------------------------------------------------//
 	
-	//Stats are read from this BP's Class Effects map - set once in WBP_ClassCard Class Defaults
 	UPROPERTY(EditDefaultsOnly, Category = "Class Card") TSubclassOf<APlayerCharacter> PlayerCharacterClass;
 	
 	//Background colors
@@ -40,7 +38,7 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Class Card") FLinearColor SelectedColor = FLinearColor(0.55f, 0.42f, 0.12f, 0.9f);
 	
 	//----------------------------------------------------------------------------------//
-	//					Widgets - names MUST match WBP_ClassCard exactly
+	//									Widgets
 	//----------------------------------------------------------------------------------//
 	
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<class UButton> SelectButton;

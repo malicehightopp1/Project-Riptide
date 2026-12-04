@@ -121,4 +121,5 @@ private:
 	UPROPERTY(EditDefaultsOnly, Category = "Input") class UInputAction* InteractAction;
 	void HandleInteractPressed(const struct FInputActionValue& InputActionValue);
 	void HandleInteractReleased(const struct FInputActionValue& InputActionValue);
+	void BeginPlay();
 };

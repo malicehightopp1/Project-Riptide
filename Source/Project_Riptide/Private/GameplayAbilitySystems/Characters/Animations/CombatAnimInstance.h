@@ -17,11 +17,15 @@ public:
 
 protected:
 	//----------------------------------------------------------------------------------//
-	//                   Locomotion values (read in the AnimGraph)
+	//                   Locomotion values 
 	//----------------------------------------------------------------------------------//
 	UPROPERTY(BlueprintReadOnly, Category = "Locomotion") float GroundSpeed = 0.0f; //horizontal speed - drives the blend space
 	UPROPERTY(BlueprintReadOnly, Category = "Locomotion") float Direction = 0.0f; //-180 to 180, for strafe blend spaces
+	
+	UPROPERTY(BlueprintReadOnly, Category = "Movement|Air") bool bIsFalling = false;//in the air at all
+	UPROPERTY(BlueprintReadOnly, Category = "Movement|Air") bool bIsJumping = false;//in the air AND going up
 	UPROPERTY(BlueprintReadOnly, Category = "Locomotion") float VerticalVelocity = 0.0f; //+ going up, - falling
+	
 	UPROPERTY(BlueprintReadOnly, Category = "Locomotion") bool bIsInAir = false;
 	UPROPERTY(BlueprintReadOnly, Category = "Locomotion") bool bIsMoving = false;  //has input AND speed - good for idle <-> move transitions
 
