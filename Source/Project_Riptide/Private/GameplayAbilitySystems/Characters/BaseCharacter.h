@@ -7,6 +7,7 @@
 #include "AbilitySystemInterface.h"
 #include "GameplayAbilitySystems/AbilitySystemComponent/CombatAbilitysystemComponent.h"
 #include "GameplayAbilitySystems/AttributeSets/CombatAttributeSet.h"
+#include "GameplayAbilitySystems/Widgets/DamageNumberWidget.h"
 #include "BaseCharacter.generated.h"
 
 UCLASS()
@@ -54,6 +55,12 @@ public:
 	//Capsule Default Variables
 	UPROPERTY(EditDefaultsOnly, Category = "CharacterMovement") float CapsuleInitWidth = 35.0f;
 	UPROPERTY(EditDefaultsOnly, Category = "CharacterMovement") float CapsuleInitHeight = 90.0f;
+	
+	UPROPERTY(EditDefaultsOnly, Category = "UI") TSubclassOf<UDamageNumberWidget> DamageNumberWidget;
+	UPROPERTY(EditDefaultsOnly, Category = "UI") FLinearColor DamageNumberWidgetColor = FLinearColor::White;
+	
+	void ShowDamageNumber(float Amount);
+
 	
 protected:
 	virtual void BeginPlay() override; // Called when the game starts or when spawned

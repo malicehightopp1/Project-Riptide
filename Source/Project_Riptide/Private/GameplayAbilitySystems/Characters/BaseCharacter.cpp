@@ -10,6 +10,7 @@
 #include "GameplayAbilitySystems/Components/MeleeHitBoxComponent.h"
 #include "GameplayAbilitySystems/GameplayAbilities/CombatGameplayAbility.h"
 #include "GameplayAbilitySystems/Tags/CombatGameplayTags.h"
+#include "GameplayAbilitySystems/Widgets/DamageNumberActor.h"
 
 #pragma region Init Setup
 // Sets default values
@@ -72,6 +73,21 @@ void ABaseCharacter::OnDeath(AActor* Killer)
 
 	GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	GetCharacterMovement()->DisableMovement();
+}
+
+void ABaseCharacter::ShowDamageNumber(float Amount)
+{
+	if (!DamageNumberWidget || Amount <= 0.0f)
+	{
+		return;
+	}
+	
+	const FVector SpawnLocation = GetActorLocation() + FVector(FMath::RandRange(-30.0f, 30.0f), FMath::RandRange(-30.0f, 30.0f), GetCapsuleComponent()->GetScaledCapsuleHalfHeight() + 20.0f);
+	
+	if (ADamageNumberActor* Number = GetWorld()->SpawnActor<ADamageNumberActor>(ADamageNumberActor::StaticClass(), SpawnLocation, FRotator::ZeroRotator))
+	{
+		Number->Init(Amount, DamageNumberWidgetColor, DamageNumberWidget);
+	}
 }
 
 // Called when the game starts or when spawned
