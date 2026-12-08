@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "GameplayAbilitySystems/Characters/BaseCharacter.h"
 #include "GameplayAbilitySystems/GameControllers/CombatGameInstance.h"
+#include "NiagaraSystem.h"
 #include "PlayerCharacter.generated.h"
 
 /**
@@ -123,5 +124,4 @@ private:
 	UPROPERTY(EditDefaultsOnly, Category = "Input") class UInputAction* InteractAction;
 	void HandleInteractPressed(const struct FInputActionValue& InputActionValue);
 	void HandleInteractReleased(const struct FInputActionValue& InputActionValue);
-	void BeginPlay();
 };

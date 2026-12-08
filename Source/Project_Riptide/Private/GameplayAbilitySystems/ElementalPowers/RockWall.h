@@ -4,15 +4,15 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "NiagaraSystem.h"
 #include "RockWall.generated.h"
 
 class USceneComponent;
 class UStaticMeshComponent;
+class UNiagaraSystem;
 
 /**
  * A slab of rock that rises out of the ground, blocks characters for a while, then sinks back down.
- * Make a Blueprint child (BP_RockWall), set a mesh, and position the mesh so its BOTTOM sits at the
- * actor's origin (the origin is placed on the ground).
  */
 
 UCLASS()
@@ -31,6 +31,9 @@ public:
 protected:
 	virtual void BeginPlay() override;
 
+	UPROPERTY(EditAnywhere, Category = "Effects")
+	TObjectPtr<UNiagaraSystem> RiseEffect;
+	
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
 	TObjectPtr<USceneComponent> Root;
 	

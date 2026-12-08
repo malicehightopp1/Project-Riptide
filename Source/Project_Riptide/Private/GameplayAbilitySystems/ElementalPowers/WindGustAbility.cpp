@@ -12,6 +12,7 @@
 #include "GameFramework/Character.h"
 #include "GameFramework/Controller.h"
 #include "GameFramework/Pawn.h"
+#include "NiagaraFunctionLibrary.h"
 
 void UWindGustAbility::ActivateAbility(
 	const FGameplayAbilitySpecHandle Handle,
@@ -52,6 +53,11 @@ void UWindGustAbility::ActivateAbility(
 
 	const FVector Origin = Avatar->GetActorLocation();
 	const FVector Forward = Facing.Vector();
+	
+	if (GustEffect)
+	{
+		UNiagaraFunctionLibrary::SpawnSystemAtLocation(World, GustEffect, Origin, Facing);
+	}
 
 	// Everything with a pawn collision inside a sphere, then keep only what is inside the cone.
 	TArray<FOverlapResult> Overlaps;
