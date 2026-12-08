@@ -62,6 +62,11 @@ public:
 	void ShowDamageNumber(float Amount);
 
 public:
+	void FlashOverlay(class UMaterialInterface* Overlay, float Duration);
+private:
+	FTimerHandle OverlayTimer;
+	
+public:
 	//Combo ability
 	UPROPERTY(EditDefaultsOnly, Category = "Combat") TArray<TObjectPtr<UAnimMontage>> HitReactMontages;
 	void PlayHitReact();

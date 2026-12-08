@@ -12,7 +12,7 @@ class ATideShrine : public AActor
 {
 	GENERATED_BODY()
 
-	public:
+public:
 	ATideShrine();
 
 	void Rest(APlayerCharacter* Player);
@@ -21,6 +21,9 @@ class ATideShrine : public AActor
 
 	UFUNCTION(BlueprintPure, Category = "Shrine") bool IsLit() const { return bLit; }
 
+	UPROPERTY(EditAnywhere, Category = "Shrine") FName ShrineID;
+	FName GetShrineID() const { return ShrineID.IsNone() ? GetFName() : ShrineID; }
+	
 	//----------------------------------------------------------------------------------//
 	//									Settings
 	//----------------------------------------------------------------------------------//

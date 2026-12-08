@@ -33,6 +33,7 @@ protected:
 	
 	//Main page
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<class UButton> PlayButton;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<class UButton> ContinueButton;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<class UButton> QuitButton;
 	
 	//Class select page
@@ -48,6 +49,7 @@ private:
 	UFUNCTION() void HandleQuitClicked();
 	UFUNCTION() void HandleBackClicked();
 	UFUNCTION() void HandleStartClicked();
+	UFUNCTION() void HandleContinueClicked();
 	
 	//Every class card placed in the menu
 	UPROPERTY() TArray<TObjectPtr<class UClassInformationWidget>> ClassCards;

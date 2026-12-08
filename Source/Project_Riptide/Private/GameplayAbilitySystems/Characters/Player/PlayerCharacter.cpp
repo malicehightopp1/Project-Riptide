@@ -13,10 +13,12 @@
 #include "GameFramework/SpringArmComponent.h"
 #include "GameplayAbilitySystems/Characters/Enemies/EnemyCharacter.h"
 #include "GameplayAbilitySystems/Components/MeleeHitBoxComponent.h"
+#include "GameplayAbilitySystems/ElementalPowers/AffinityComponent.h"
 #include "GameplayAbilitySystems/Widgets/PlayerHUDWidget.h"
 #include "GameplayAbilitySystems/Widgets/StatsMenuWidget.h"
 
 #include "GameplayAbilitySystems/ElementalPowers/ConsumableInteractComponent.h"
+#include "GameplayAbilitySystems/SaveManagers/RiptideSaveGame.h"
 #include "GameplayAbilitySystems/Tags/CombatGameplayTags.h"
 #include "GameplayAbilitySystems/Widgets/PauseWidget/PauseMenuWidget.h"
 #include "GameplayAbilitySystems/Widgets/RespawnWidgets/DeathScreenWidget.h"
@@ -131,7 +133,9 @@ void APlayerCharacter::OnAbilitySystemInitialized()
 {
 	Super::OnAbilitySystemInitialized();
 	CombatAbilitySystemComponent->GetGameplayAttributeValueChangeDelegate(UCombatAttributeSet::GetXPAttribute()).AddUObject(this, &APlayerCharacter::HandleXPChanged);
-	
+
+	LoadProgress(); //Continue -> restore level, stats, affinity, shrine
+
 	//Only the local player gets a HUD, and only once
 	APlayerController* PC = Cast<APlayerController>(GetController());
 	if (!PC || !PC->IsLocalController() || !PlayerHUDClass || PlayerHUD)
@@ -784,3 +788,118 @@ void APlayerCharacter::ClosePauseMenu()
 	}
 }
 #pragma endregion Pause
+
+#pragma region Save Load
+void APlayerCharacter::SaveProgress()
+{
+	UCombatGameInstance* GI = Cast<UCombatGameInstance>(GetGameInstance());
+	UAbilitySystemComponent* ASC = GetAbilitySystemComponent();
+	URiptideSaveGame* Save = Cast<URiptideSaveGame>(UGameplayStatics::CreateSaveGameObject(URiptideSaveGame::StaticClass()));
+	if (!GI || !ASC || !Save)
+	{
+		return;
+	}
+
+	Save->SelectedClass = GI->SelectedClass;
+
+	Save->CharacterLevel = ASC->GetNumericAttributeBase(UCombatAttributeSet::GetCharacterLevelAttribute());
+	Save->XP = ASC->GetNumericAttributeBase(UCombatAttributeSet::GetXPAttribute());
+	Save->StatPoints = ASC->GetNumericAttributeBase(UCombatAttributeSet::GetStatPointsAttribute());
+	Save->Vitality = ASC->GetNumericAttributeBase(UCombatAttributeSet::GetVitalityAttribute());
+	Save->Endurance = ASC->GetNumericAttributeBase(UCombatAttributeSet::GetEnduranceAttribute());
+	Save->Mind = ASC->GetNumericAttributeBase(UCombatAttributeSet::GetMindAttribute());
+
+	if (const UAffinityComponent* Affinity = FindComponentByClass<UAffinityComponent>())
+	{
+		Save->AffinityAsset = FSoftObjectPath(Affinity->GetCurrentAffinityData()); //null = empty path
+	}
+
+	Save->RespawnTransform = RespawnPoint;
+	Save->bHasRespawnPoint = true;
+	Save->LitShrines = GI->LitShrines;
+	Save->DefeatedBosses = GI->DefeatedBosses;
+
+	const bool bSaved = UGameplayStatics::SaveGameToSlot(Save, RiptideSave::SlotName, 0);
+	UE_LOG(LogTemp, Log, TEXT("[SAVE] %s"), bSaved ? TEXT("Game saved") : TEXT("SAVE FAILED"));
+}
+
+void APlayerCharacter::LoadProgress()
+{
+	UCombatGameInstance* GI = Cast<UCombatGameInstance>(GetGameInstance());
+	UAbilitySystemComponent* ASC = GetAbilitySystemComponent();
+	if (!GI || !GI->PendingLoad || !ASC)
+	{
+		return; //New Game, or PIE straight into the level
+	}
+	const URiptideSaveGame* Save = GI->PendingLoad;
+
+	//Writing Level and XP shouldn't trigger level-ups halfway through
+	bIsLevelingUp = true;
+	ASC->SetNumericAttributeBase(UCombatAttributeSet::GetCharacterLevelAttribute(), Save->CharacterLevel);
+	ASC->SetNumericAttributeBase(UCombatAttributeSet::GetXPAttribute(), Save->XP);
+	ASC->SetNumericAttributeBase(UCombatAttributeSet::GetStatPointsAttribute(), Save->StatPoints);
+	ASC->SetNumericAttributeBase(UCombatAttributeSet::GetVitalityAttribute(), Save->Vitality);
+	ASC->SetNumericAttributeBase(UCombatAttributeSet::GetEnduranceAttribute(), Save->Endurance);
+	ASC->SetNumericAttributeBase(UCombatAttributeSet::GetMindAttribute(), Save->Mind);
+	bIsLevelingUp = false;
+
+	//Stats may have raised max HP/stamina/mana
+	ApplyEffectToSelf(RefillVitalsEffect);
+
+	//Affinity back = powers back (PowerComponent listens for this)
+	if (UAffinityComponent* Affinity = FindComponentByClass<UAffinityComponent>())
+	{
+		if (const UAffinityItemData* AffinityData = Cast<UAffinityItemData>(Save->AffinityAsset.TryLoad()))
+		{
+			Affinity->ApplyAffinity(AffinityData);
+		}
+	}
+
+	//Wake up at the last shrine
+	if (Save->bHasRespawnPoint)
+	{
+		RespawnPoint = Save->RespawnTransform;
+		SetActorLocationAndRotation(RespawnPoint.GetLocation(), RespawnPoint.GetRotation(), false, nullptr, ETeleportType::TeleportPhysics);
+		if (AController* PC = GetController())
+		{
+			PC->SetControlRotation(RespawnPoint.Rotator());
+		}
+	}
+
+	GI->PendingLoad = nullptr; //applied - don't apply it again
+}
+#pragma endregion Save Load
+
+#pragma region Attack Tokens
+bool APlayerCharacter::TryReserveAttackToken(AActor* Attacker)
+{
+	if (!Attacker)
+	{
+		return false;
+	}
+
+	//Forget enemies that died or despawned while holding a token
+	AttackTokenHolders.RemoveAll([](const TWeakObjectPtr<AActor>& Holder)
+	{
+		const ABaseCharacter* Enemy = Cast<ABaseCharacter>(Holder.Get());
+		return !Enemy || !Enemy->CombatAbilitySystemComponent || Enemy->CombatAbilitySystemComponent->HasMatchingGameplayTag(CombatTags::State_Dead);
+	});
+
+	const TWeakObjectPtr<AActor> Key(Attacker);
+	if (AttackTokenHolders.Contains(Key))
+	{
+		return true; //already has one
+	}
+	if (AttackTokenHolders.Num() >= MaxAttackers)
+	{
+		return false; //wait your turn
+	}
+
+	AttackTokenHolders.Add(Key);
+	return true;
+}
+
+void APlayerCharacter::ReleaseAttackToken(AActor* Attacker)
+{
+	AttackTokenHolders.Remove(TWeakObjectPtr<AActor>(Attacker));
+}

@@ -17,6 +17,8 @@ namespace CombatTags
 	
 	//Abilities
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_Attack_Light);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_Attack_Ranged);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_Attack_Slam);
 
 	//Classes
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Class_Warrior);

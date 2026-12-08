@@ -198,4 +198,24 @@ private:
 	
 	bool bPauseMenuOpen = false;
 	void HandlePauseInput(const struct FInputActionValue& InputActionValue);
+	
+	//----------------------------------------------------------------------------------//
+	//									Save / Load
+	//----------------------------------------------------------------------------------//
+public:
+	//Shrines call this on rest
+	void SaveProgress();
+private:
+	void LoadProgress();
+	
+	//----------------------------------------------------------------------------------//
+	//									Attack tokens
+	//----------------------------------------------------------------------------------//
+public:
+	//Enemies ask before attacking - only MaxAttackers can attack at once
+	bool TryReserveAttackToken(AActor* Attacker);
+	void ReleaseAttackToken(AActor* Attacker);
+private:
+	UPROPERTY(EditDefaultsOnly, Category = "Combat") int32 MaxAttackers = 2;
+	TArray<TWeakObjectPtr<AActor>> AttackTokenHolders;
 };

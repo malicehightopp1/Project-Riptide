@@ -7,6 +7,7 @@
 #include "GameplayAbilitySystems/Characters/Player/PlayerCharacter.h"
 #include "BehaviorTree/BehaviorTree.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "GameplayAbilitySystems/Characters/Enemies/EnemyCharacter.h"
 #include "Perception/AIPerceptionComponent.h"
 
 //Blackboard key names
@@ -53,9 +54,16 @@ void AEnemyAIController::OnPossess(APawn* InPawn)
 {
 	Super::OnPossess(InPawn); //BaseCharacter::PossessedBy runs here -> InitAbilitySystem
 	
-	UE_LOG(LogTemp, Warning, TEXT("[AI] %s possessed %s | BT=%s"), *GetName(), *GetNameSafe(InPawn), *GetNameSafe(BehaviorTree.Get()));
-	
-	if (BehaviorTree && RunBehaviorTree(BehaviorTree) && Blackboard)
+	UBehaviorTree* TreeToRun = BehaviorTree;
+	if (const AEnemyCharacter* Enemy = Cast<AEnemyCharacter>(InPawn))
+	{
+		if (Enemy->BehaviorTree)
+		{
+			TreeToRun = Enemy->BehaviorTree;
+		}
+	}
+
+	if (TreeToRun && RunBehaviorTree(TreeToRun) && Blackboard)
 	{
 		Blackboard->SetValueAsVector(EnemyBBKeys::HomeLocation, InPawn->GetActorLocation());
 	}

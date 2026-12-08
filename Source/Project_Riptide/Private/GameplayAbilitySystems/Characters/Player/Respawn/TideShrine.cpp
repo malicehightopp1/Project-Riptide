@@ -53,6 +53,17 @@ void ATideShrine::BeginPlay()
 	InteractSphere->OnComponentBeginOverlap.AddDynamic(this, &ATideShrine::OnSphereBeginOverlap);
 	InteractSphere->OnComponentEndOverlap.AddDynamic(this, &ATideShrine::OnSphereEndOverlap);
 
+	
+	//set lit before 
+	if (const UCombatGameInstance* GI = Cast<UCombatGameInstance>(GetGameInstance()))
+	{
+		if (GI->IsShrineLit(GetShrineID()))
+		{
+			bLit = true;
+			ShrineLight->SetIntensity(LitLightIntensity);
+		}
+	}
+
 	RefreshPrompt();
 }
 #pragma endregion Setup
@@ -107,12 +118,16 @@ void ATideShrine::Rest(APlayerCharacter* Player)
 	SetPromptVisible(false); //menu is up
 	Player->OpenShrineMenu(this);
 
-	//TODO: save the game here once the save system is in
+	Player->SaveProgress(); 
 }
 
 void ATideShrine::LightShrine(APlayerCharacter* Player)
 {
 	bLit = true;
+	if (UCombatGameInstance* GI = Cast<UCombatGameInstance>(GetGameInstance()))
+	{
+		GI->MarkShrineLit(GetShrineID());
+	}
 	ShrineLight->SetIntensity(LitLightIntensity);
 
 	if (LightSound)

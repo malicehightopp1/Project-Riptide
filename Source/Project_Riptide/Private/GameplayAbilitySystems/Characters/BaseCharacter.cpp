@@ -90,6 +90,19 @@ void ABaseCharacter::ShowDamageNumber(float Amount)
 	}
 }
 
+void ABaseCharacter::FlashOverlay(class UMaterialInterface* Overlay, float Duration)
+{
+	if (!Overlay || !GetMesh() || Duration <= 0.0f)
+	{
+		return;
+	}
+
+	GetMesh()->SetOverlayMaterial(Overlay);
+	GetWorldTimerManager().SetTimer(OverlayTimer, FTimerDelegate::CreateWeakLambda(this, [this]()
+	{
+		if (GetMesh()) {GetMesh()->SetOverlayMaterial(nullptr);}}), Duration, false);
+}
+
 void ABaseCharacter::PlayHitReact()
 {
 	if (HitReactMontages.IsEmpty() || !CombatAbilitySystemComponent)

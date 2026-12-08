@@ -13,8 +13,7 @@ UCLASS()
 class AEnemyCharacter : public ABaseCharacter
 {
 	GENERATED_BODY()
-	
-	
+
 public:
 	AEnemyCharacter(const FObjectInitializer& ObjectInitializer);
 	
@@ -47,6 +46,7 @@ public:
 
 	virtual void OnDeath(AActor* Killer) override;
 
+	UPROPERTY(EditDefaultsOnly, Category = "AI") TObjectPtr<class UBehaviorTree> BehaviorTree;
 protected:
 	//Hands EnemyStatsEffect to BaseCharacter's startup chain
 	virtual TSubclassOf<UGameplayEffect> GetStatsEffect() const override;
