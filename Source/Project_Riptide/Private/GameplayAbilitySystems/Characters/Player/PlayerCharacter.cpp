@@ -16,7 +16,6 @@
 #include "GameplayAbilitySystems/ElementalPowers/AffinityComponent.h"
 #include "GameplayAbilitySystems/Widgets/PlayerHUDWidget.h"
 #include "GameplayAbilitySystems/Widgets/StatsMenuWidget.h"
-
 #include "GameplayAbilitySystems/ElementalPowers/ConsumableInteractComponent.h"
 #include "GameplayAbilitySystems/SaveManagers/RiptideSaveGame.h"
 #include "GameplayAbilitySystems/Tags/CombatGameplayTags.h"
@@ -914,3 +913,23 @@ void APlayerCharacter::ReleaseAttackToken(AActor* Attacker)
 {
 	AttackTokenHolders.Remove(TWeakObjectPtr<AActor>(Attacker));
 }
+
+void APlayerCharacter::OnHitReceived(AActor* Attacker, float Damage)
+{
+	Super::OnHitReceived(Attacker, Damage); 
+
+	if (ConsumableInteract)
+	{
+		ConsumableInteract->CancelHold();
+	}
+
+	if (APlayerController* PC = Cast<APlayerController>(GetController()))
+	{
+		const TSubclassOf<UCameraShakeBase> Shake = (IsHeavyHit(Damage) && HeavyHurtCameraShake) ? HeavyHurtCameraShake : HurtCameraShake;
+		if (Shake)
+		{
+			PC->ClientStartCameraShake(Shake);
+		}
+	}
+}
+#pragma endregion Attack Tokens

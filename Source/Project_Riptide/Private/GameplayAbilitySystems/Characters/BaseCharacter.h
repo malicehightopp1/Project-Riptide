@@ -66,10 +66,32 @@ public:
 private:
 	FTimerHandle OverlayTimer;
 	
+	//----------------------------------------------------------------------------------//
+	//									Hit reactions
+	//----------------------------------------------------------------------------------//
+	
+	UPROPERTY(EditDefaultsOnly, Category = "Combat|Hit React") TObjectPtr<UAnimMontage> HeavyHitReact;
+	UPROPERTY(EditDefaultsOnly, Category = "Combat|Hit React") TArray<TObjectPtr<UAnimMontage>> HitReactFromBack;
+	UPROPERTY(EditDefaultsOnly, Category = "Combat|Hit React") TArray<TObjectPtr<UAnimMontage>> HitReactFromLeft;
+	UPROPERTY(EditDefaultsOnly, Category = "Combat|Hit React") TArray<TObjectPtr<UAnimMontage>> HitReactFromRight;
+	
+	UPROPERTY(EditDefaultsOnly, Category = "Combat|Hit React") float HeavyHitPercent = 0.2f;
+	
+	UPROPERTY(EditDefaultsOnly, Category = "Combat|Hit React") float KnockbackStrength = 300.0f;
+	UPROPERTY(EditDefaultsOnly, Category = "Combat|Hit React") float HeavyKnockbackStrength = 700.0f;
+	
+	UPROPERTY(EditDefaultsOnly, Category = "Combat|Hit React") TObjectPtr<UMaterialInterface> HitFlashOverlay;
+	UPROPERTY(EditDefaultsOnly, Category = "Combat|Hit React") float HitFlashDuration = 0.1f;
+
+
+protected:
+	bool IsHeavyHit(float Damage) const;
+public:
+	virtual void OnHitReceived(AActor* Attacker, float Damage);
+	
 public:
 	//Combo ability
 	UPROPERTY(EditDefaultsOnly, Category = "Combat") TArray<TObjectPtr<UAnimMontage>> HitReactMontages;
-	void PlayHitReact();
 	void ApplyHitStop(float Duration);
 	
 private:

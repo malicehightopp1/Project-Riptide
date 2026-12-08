@@ -219,4 +219,13 @@ public:
 private:
 	UPROPERTY(EditDefaultsOnly, Category = "Combat") int32 MaxAttackers = 2;
 	TArray<TWeakObjectPtr<AActor>> AttackTokenHolders;
+	
+	//----------------------------------------------------------------------------------//
+	//									Getting hit
+	//----------------------------------------------------------------------------------//
+public:
+	virtual void OnHitReceived(AActor* Attacker, float Damage) override;
+private:
+	UPROPERTY(EditDefaultsOnly, Category = "Combat|Hit React") TSubclassOf<class UCameraShakeBase> HurtCameraShake;
+	UPROPERTY(EditDefaultsOnly, Category = "Combat|Hit React") TSubclassOf<class UCameraShakeBase> HeavyHurtCameraShake;
 };
