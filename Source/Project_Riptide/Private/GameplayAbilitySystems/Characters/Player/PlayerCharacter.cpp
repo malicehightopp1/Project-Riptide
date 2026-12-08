@@ -75,6 +75,17 @@ APlayerCharacter::APlayerCharacter(const FObjectInitializer& ObjectInitializer) 
 	GetCharacterMovement()->JumpZVelocity = 250.0f; //jump height
 	GetCharacterMovement()->AirControl = 0.35f;     //how much you can steer mid-air
 	JumpMaxHoldTime = 0.2f; 
+	
+	//----------------------------------------------------------------------------------//
+	//									Movement feel
+	//----------------------------------------------------------------------------------//'
+	
+	GetCharacterMovement()->MaxAcceleration = 1500.0f;        
+	GetCharacterMovement()->BrakingDecelerationWalking = 1400.0f; 
+	GetCharacterMovement()->GroundFriction = 6.0f;             
+	GetCharacterMovement()->bUseSeparateBrakingFriction = true;
+	GetCharacterMovement()->BrakingFriction = 2.0f;        
+	GetCharacterMovement()->RotationRate = FRotator(0.0f, 540.0f, 0.0f); 
 }
 
 #pragma region Player UI

@@ -30,23 +30,34 @@ void UCombatAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 			return;
 		}
 	}
-	if (const ACharacter* Character = Cast<ACharacter>(TryGetPawnOwner()))
-	{
-		const UCharacterMovementComponent* Move = Character->GetCharacterMovement();
 
-		bIsFalling = Move && Move->IsFalling();
-		VerticalVelocity = Character->GetVelocity().Z;
-		bIsJumping = bIsFalling && VerticalVelocity > 0.0f;
-	}
+	//Air
+	bIsFalling = MovementComponent->IsFalling();
+	bIsInAir = bIsFalling;
 
 	const FVector Velocity = MovementComponent->Velocity;
-
-	GroundSpeed = Velocity.Size2D();
 	VerticalVelocity = Velocity.Z;
-	bIsInAir = MovementComponent->IsFalling();
+	bIsJumping = bIsFalling && VerticalVelocity > 0.0f;
+
+	//Ground movement
+	GroundSpeed = Velocity.Size2D();
 	bIsMoving = GroundSpeed > 3.0f && !MovementComponent->GetCurrentAcceleration().IsNearlyZero();
 
-	//Direction of movement relative to where the character faces (0 = forward, 90 = right, -90 = left)
+	//Direction of movement relative to where the character faces (0 = forward, 90 = right, -90 = left, +-180 = back)
 	const FVector LocalVelocity = OwningCharacter->GetActorRotation().UnrotateVector(Velocity);
 	Direction = GroundSpeed > 3.0f ? FMath::RadiansToDegrees(FMath::Atan2(LocalVelocity.Y, LocalVelocity.X)) : 0.0f;
+
+	//----------------------------------------------------------------------------------//
+	//                   Strafing (lock-on)
+	//----------------------------------------------------------------------------------//
+	
+	bIsStrafing = !MovementComponent->bOrientRotationToMovement;
+	
+	const float TargetDirection = bIsStrafing ? Direction : 0.0f;
+	if (bIsMoving)
+	{
+		const float Delta = FMath::FindDeltaAngleDegrees(SmoothedDirection, TargetDirection);
+		const float Alpha = FMath::Clamp(DeltaSeconds * DirectionInterpSpeed, 0.0f, 1.0f);
+		SmoothedDirection = FRotator::NormalizeAxis(SmoothedDirection + Delta * Alpha);
+	}
 }
