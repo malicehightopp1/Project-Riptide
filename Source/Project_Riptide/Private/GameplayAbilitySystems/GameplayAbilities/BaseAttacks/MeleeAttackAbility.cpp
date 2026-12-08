@@ -9,7 +9,10 @@
 
 void UMeleeAttackAbility::ActivateAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo, const FGameplayAbilityActivationInfo ActivationInfo, const FGameplayEventData* TriggerEventData)
 {
-	QueuedComboIndex = 0; //fresh combo every time the ability starts
+	//Fresh combo every time the ability starts
+	ComboIndex = 0;
+	LastChainTime = -100.0f;
+	CurrentSwingTask = nullptr;
 
 	//No montage or can't pay the cost -> stop right away
 	if (!AttackMontage || !CommitAbility(Handle, ActorInfo, ActivationInfo))
@@ -18,25 +21,37 @@ void UMeleeAttackAbility::ActivateAbility(const FGameplayAbilitySpecHandle Handl
 		return;
 	}
 
-	//Listen for the hitbox saying "I hit something"
-	UAbilityTask_WaitGameplayEvent* WaitHit = UAbilityTask_WaitGameplayEvent::WaitGameplayEvent(this, CombatTags::Event_Melee_Hit, nullptr, false, /*OnlyMatchExact*/ true);
+	//Listen for the hitbox saying "I hit something" - stays alive across every swing of the combo
+	UAbilityTask_WaitGameplayEvent* WaitHit = UAbilityTask_WaitGameplayEvent::WaitGameplayEvent(this, CombatTags::Event_Melee_Hit, nullptr, /*OnlyTriggerOnce*/ false, /*OnlyMatchExact*/ true);
 	WaitHit->EventReceived.AddDynamic(this, &UMeleeAttackAbility::OnHitEvent);
 	WaitHit->ReadyForActivation();
 
-	//Play the swing - the Melee Trace notify inside the montage turns the hitbox on and off
-	UAbilityTask_PlayMontageAndWait* MontageTask = UAbilityTask_PlayMontageAndWait::CreatePlayMontageAndWaitProxy(this, NAME_None, AttackMontage, PlayRate);
-	MontageTask->OnCompleted.AddDynamic(this, &UMeleeAttackAbility::OnMontageFinished);
-	MontageTask->OnBlendOut.AddDynamic(this, &UMeleeAttackAbility::OnMontageFinished);
-	MontageTask->OnInterrupted.AddDynamic(this, &UMeleeAttackAbility::OnMontageCancelled);
-	MontageTask->OnCancelled.AddDynamic(this, &UMeleeAttackAbility::OnMontageCancelled);
-	MontageTask->ReadyForActivation();
+	PlaySwing(AttackMontage);
 }
 
 #pragma region Combo
-int32 UMeleeAttackAbility::GetCurrentComboIndex() const
+void UMeleeAttackAbility::PlaySwing(UAnimMontage* Montage)
 {
-	UAnimInstance* Anim = CurrentActorInfo ? CurrentActorInfo->GetAnimInstance() : nullptr;
-	return Anim ? ComboSections.Find(Anim->Montage_GetCurrentSection(AttackMontage)) : INDEX_NONE;
+	//Detach the old swing first - when the new montage takes over, the old one reports "interrupted",
+	//and we don't want that to end the whole ability
+	if (CurrentSwingTask)
+	{
+		CurrentSwingTask->OnCompleted.RemoveAll(this);
+		CurrentSwingTask->OnBlendOut.RemoveAll(this);
+		CurrentSwingTask->OnInterrupted.RemoveAll(this);
+		CurrentSwingTask->OnCancelled.RemoveAll(this);
+		CurrentSwingTask->EndTask();
+		CurrentSwingTask = nullptr;
+	}
+
+	//The new montage blends in using its own Blend In time (set on the montage asset)
+	UAbilityTask_PlayMontageAndWait* SwingTask = UAbilityTask_PlayMontageAndWait::CreatePlayMontageAndWaitProxy(this, NAME_None, Montage, PlayRate);
+	SwingTask->OnCompleted.AddDynamic(this, &UMeleeAttackAbility::OnMontageFinished);
+	SwingTask->OnBlendOut.AddDynamic(this, &UMeleeAttackAbility::OnMontageFinished);
+	SwingTask->OnInterrupted.AddDynamic(this, &UMeleeAttackAbility::OnMontageCancelled);
+	SwingTask->OnCancelled.AddDynamic(this, &UMeleeAttackAbility::OnMontageCancelled);
+	SwingTask->ReadyForActivation();
+	CurrentSwingTask = SwingTask;
 }
 
 void UMeleeAttackAbility::InputPressed(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo, const FGameplayAbilityActivationInfo ActivationInfo)
@@ -44,28 +59,29 @@ void UMeleeAttackAbility::InputPressed(const FGameplayAbilitySpecHandle Handle, 
 	Super::InputPressed(Handle, ActorInfo, ActivationInfo);
 
 	UAbilitySystemComponent* ASC = GetAbilitySystemComponentFromActorInfo();
-	UAnimInstance* Anim = ActorInfo ? ActorInfo->GetAnimInstance() : nullptr;
-	if (!ASC || !Anim || !ASC->HasMatchingGameplayTag(CombatTags::State_ComboWindow))
+	if (!ASC || !ASC->HasMatchingGameplayTag(CombatTags::State_ComboWindow))
 	{
-		return; //only listen while the Combo Window notify is open
+		return; //only while a Combo Window is open
 	}
 
-	const int32 Current = GetCurrentComboIndex();
-	const int32 Next = Current + 1;
-	if (Current == INDEX_NONE || !ComboSections.IsValidIndex(Next) || QueuedComboIndex >= Next)
+	//No follow-up left (finisher), or we just chained
+	const float Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0f;
+	if (!ComboFollowUps.IsValidIndex(ComboIndex) || !ComboFollowUps[ComboIndex] || Now - LastChainTime < MinTimeBetweenChains)
 	{
-		return; //last hit already, or next hit already queued
+		return;
 	}
 
-	//Every extra swing costs stamina - out of stamina = combo ends
+	//Every follow-up costs stamina (if this ability has a cost) - out of stamina = combo ends
 	if (!CommitAbilityCost(Handle, ActorInfo, ActivationInfo))
 	{
 		return;
 	}
 
-	//When this section ends, flow into the next one instead of stopping
-	Anim->Montage_SetNextSection(ComboSections[Current], ComboSections[Next], AttackMontage);
-	QueuedComboIndex = Next;
+	//Cancel the rest of this swing and blend straight into the next one
+	UAnimMontage* NextSwing = ComboFollowUps[ComboIndex];
+	++ComboIndex;
+	LastChainTime = Now;
+	PlaySwing(NextSwing);
 }
 #pragma endregion Combo
 
@@ -74,9 +90,8 @@ void UMeleeAttackAbility::OnHitEvent(FGameplayEventData Payload)
 {
 	AActor* Target = const_cast<AActor*>(Payload.Target.Get());
 
-	//Later hits in the combo hit harder
-	const int32 Step = FMath::Max(GetCurrentComboIndex(), 0);
-	if (!ApplyDamageToTarget(Target, BaseDamage * (1.0f + ComboStepBonus * Step)))
+	//Later hits in the combo hit harder (ComboIndex 0 = first swing)
+	if (!ApplyDamageToTarget(Target, BaseDamage * (1.0f + ComboStepBonus * ComboIndex)))
 	{
 		return; //friendly, dead or dodging - no hit feel either
 	}

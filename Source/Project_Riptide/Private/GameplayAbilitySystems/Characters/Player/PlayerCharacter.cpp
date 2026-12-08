@@ -914,3 +914,22 @@ void APlayerCharacter::ReleaseAttackToken(AActor* Attacker)
 {
 	AttackTokenHolders.Remove(TWeakObjectPtr<AActor>(Attacker));
 }
+
+void APlayerCharacter::OnHitReceived(AActor* Attacker, float Damage)
+{
+	Super::OnHitReceived(Attacker, Damage); 
+
+	if (ConsumableInteract)
+	{
+		ConsumableInteract->CancelHold();
+	}
+
+	if (APlayerController* PC = Cast<APlayerController>(GetController()))
+	{
+		const TSubclassOf<UCameraShakeBase> Shake = (IsHeavyHit(Damage) && HeavyHurtCameraShake) ? HeavyHurtCameraShake : HurtCameraShake;
+		if (Shake)
+		{
+			PC->ClientStartCameraShake(Shake);
+		}
+	}
+}

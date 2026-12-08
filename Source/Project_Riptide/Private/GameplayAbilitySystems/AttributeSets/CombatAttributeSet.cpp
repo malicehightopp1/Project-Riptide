@@ -110,13 +110,12 @@ void UCombatAttributeSet::PostGameplayEffectExecute(const struct FGameplayEffect
 		const float NewHealth = FMath::Clamp(OldHealth - Damage, 0.0f, GetMaxHealth());
 		SetHealth(NewHealth);
 		
-		//For setting the value of the damage text
 		if (ABaseCharacter* Owner = Cast<ABaseCharacter>(GetOwningActor()))
 		{
 			Owner->ShowDamageNumber(Damage);
 			if (NewHealth > 0.0f)
 			{
-				Owner->PlayHitReact(); //play the hit react
+				Owner->OnHitReceived(Data.EffectSpec.GetContext().GetOriginalInstigator(), Damage);
 			}
 		}
 		//Player death called
