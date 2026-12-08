@@ -90,6 +90,34 @@ void ABaseCharacter::ShowDamageNumber(float Amount)
 	}
 }
 
+void ABaseCharacter::PlayHitReact()
+{
+	if (HitReactMontages.IsEmpty() || !CombatAbilitySystemComponent)
+	{
+		return;
+	}
+	//Dead, or bosses/heavy swings that can't be staggered
+	if (CombatAbilitySystemComponent->HasMatchingGameplayTag(CombatTags::State_Dead) || CombatAbilitySystemComponent->HasMatchingGameplayTag(CombatTags::State_SuperArmor))
+	{
+		return;
+	}
+	if (MeleeHitbox)
+	{
+		MeleeHitbox->EndTrace(); //getting hit cancels your swing
+	}
+	PlayAnimMontage(HitReactMontages[FMath::RandRange(0, HitReactMontages.Num() - 1)]);
+}
+
+void ABaseCharacter::ApplyHitStop(float Duration)
+{
+	if (Duration <= 0.0f)
+	{
+		return;
+	}
+	CustomTimeDilation = 0.05f;
+	GetWorldTimerManager().SetTimer(HitStopTimer, FTimerDelegate::CreateWeakLambda(this, [this](){CustomTimeDilation = 1.0f;}), Duration, false);
+}
+
 // Called when the game starts or when spawned
 void ABaseCharacter::BeginPlay()
 {

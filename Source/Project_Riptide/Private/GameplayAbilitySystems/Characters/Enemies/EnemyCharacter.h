@@ -7,7 +7,7 @@
 #include "EnemyCharacter.generated.h"
 
 /**
- * 
+ *  
  */
 UCLASS()
 class AEnemyCharacter : public ABaseCharacter
@@ -17,7 +17,14 @@ class AEnemyCharacter : public ABaseCharacter
 	
 public:
 	AEnemyCharacter(const FObjectInitializer& ObjectInitializer);
-
+	
+	//----------------------------------------------------------------------------------//
+	//                         Lock on
+	//----------------------------------------------------------------------------------//
+	
+	UPROPERTY(VisibleAnywhere, Category = "UI") TObjectPtr<class UWidgetComponent> LockOnMarker;
+	void SetLockOnMarkerVisible(bool bVisible);
+	
 	//----------------------------------------------------------------------------------//
 	//                         UI
 	//----------------------------------------------------------------------------------//

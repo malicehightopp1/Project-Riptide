@@ -4,6 +4,7 @@
 #include "GameplayAbilitySystems/Widgets/PlayerHUDWidget.h"
 
 #include "Components/ProgressBar.h"
+#include "Components/TextBlock.h"
 #include "GameplayAbilitySystems/AttributeSets/CombatAttributeSet.h"
 
 void UPlayerHUDWidget::InitFromAbilitySystem(UAbilitySystemComponent* InASC)
@@ -22,7 +23,9 @@ void UPlayerHUDWidget::InitFromAbilitySystem(UAbilitySystemComponent* InASC)
         UCombatAttributeSet::GetStaminaAttribute(), 
         UCombatAttributeSet::GetMaxStaminaAttribute(),
         UCombatAttributeSet::GetManaAttribute(),    
-        UCombatAttributeSet::GetMaxManaAttribute()
+        UCombatAttributeSet::GetMaxManaAttribute(),
+        UCombatAttributeSet::GetHealthFlasksAttribute(),
+        UCombatAttributeSet::GetManaFlasksAttribute()
     };
 
     //binding all attributes to on change event
@@ -84,5 +87,13 @@ void UPlayerHUDWidget::RefreshBars()
     if (ManaBar)
     {
         ManaBar->SetPercent(GetPercent(UCombatAttributeSet::GetManaAttribute(), UCombatAttributeSet::GetMaxManaAttribute()));
+    }
+    if (HealthFlaskText)
+    {
+        HealthFlaskText->SetText(FText::AsNumber(FMath::FloorToInt(ASCPtr->GetNumericAttribute(UCombatAttributeSet::GetHealthFlasksAttribute()))));
+    }
+    if (ManaFlaskText)
+    {
+        ManaFlaskText->SetText(FText::AsNumber(FMath::FloorToInt(ASCPtr->GetNumericAttribute(UCombatAttributeSet::GetManaFlasksAttribute()))));
     }
 }

@@ -15,56 +15,77 @@ UCombatAttributeSet::UCombatAttributeSet()
 	InitCharacterLevel(1.0f);
 	InitWeaponDamageMultiplier(1.0f);
 	InitPowerDamageMultiplier(1.0f); 
+	
+	//Flasks
+	InitMaxHealthFlasks(3.0f);
+	InitHealthFlasks(3.0f);
+	InitMaxManaFlasks(2.0f);
+	InitManaFlasks(2.0f);
 }
 
 void UCombatAttributeSet::PreAttributeChange(const FGameplayAttribute& Attribute, float& NewValue)
 {
 	Super::PreAttributeChange(Attribute, NewValue);
 	
-	UAbilitySystemComponent* ASC = GetOwningAbilitySystemComponent();
-	if (!ASC)
+	//Current values can never go above their max or below 0 - just clamp, never apply mods here
+	if (Attribute == GetHealthAttribute())
 	{
-		return;
+		NewValue = FMath::Clamp(NewValue, 0.0f, GetMaxHealth());
 	}
-
-	auto ClampToNewMax = [ASC](const FGameplayAttribute& CurrentAttr, float CurrentValue, float NewMax)
+	else if (Attribute == GetStaminaAttribute())
 	{
-		if (CurrentValue > NewMax)
-		{
-			ASC->ApplyModToAttribute(CurrentAttr, EGameplayModOp::Override, NewMax);
-		}
-	};
-
-	if (Attribute == GetMaxHealthAttribute())
-	{
-		ClampToNewMax(GetHealthAttribute(),GetHealth(),NewValue);
+		NewValue = FMath::Clamp(NewValue, 0.0f, GetMaxStamina());
 	}
-	else if (Attribute == GetMaxStaminaAttribute())
+	else if (Attribute == GetManaAttribute())
 	{
-		ClampToNewMax(GetStaminaAttribute(),GetStamina(),NewValue);
+		NewValue = FMath::Clamp(NewValue, 0.0f, GetMaxMana());
 	}
-	else if (Attribute == GetMaxManaAttribute())
+	else if (Attribute == GetHealthFlasksAttribute())
 	{
-		ClampToNewMax(GetManaAttribute(),GetMana(),NewValue);
+		NewValue = FMath::Clamp(NewValue, 0.0f, GetMaxHealthFlasks());
+	}
+	else if (Attribute == GetManaFlasksAttribute())
+	{
+		NewValue = FMath::Clamp(NewValue, 0.0f, GetMaxManaFlasks());
 	}
 }
 
 void UCombatAttributeSet::PostAttributeChange(const FGameplayAttribute& Attribute, float OldValue, float NewValue)
 {
 	Super::PostAttributeChange(Attribute, OldValue, NewValue);
-	
-	//if a max goes down (buff or such) pull the value down as well
+
+	//A max went DOWN (debuff, class swap) -> pull the current value down with it
+	//Done here, after the change, so it can't loop back into itself
+	auto ClampCurrentToMax = [this](const FGameplayAttribute& CurrentAttr, float CurrentValue, float NewMax)
+	{
+		if (CurrentValue > NewMax)
+		{
+			if (UAbilitySystemComponent* ASC = GetOwningAbilitySystemComponent())
+			{
+				ASC->ApplyModToAttribute(CurrentAttr, EGameplayModOp::Override, NewMax);
+			}
+		}
+	};
+
 	if (Attribute == GetMaxHealthAttribute())
 	{
-		NewValue = FMath::Clamp(NewValue, 0.0f, GetMaxHealth());
+		ClampCurrentToMax(GetHealthAttribute(), GetHealth(), NewValue);
 	}
 	else if (Attribute == GetMaxStaminaAttribute())
 	{
-		NewValue = FMath::Clamp(NewValue, 0.0f, GetMaxStamina());
+		ClampCurrentToMax(GetStaminaAttribute(), GetStamina(), NewValue);
 	}
 	else if (Attribute == GetMaxManaAttribute())
 	{
-		NewValue = FMath::Clamp(NewValue, 0.0f, GetMaxMana());
+		ClampCurrentToMax(GetManaAttribute(), GetMana(), NewValue);
+	}
+	else if (Attribute == GetMaxHealthFlasksAttribute())
+	{
+		ClampCurrentToMax(GetHealthFlasksAttribute(), GetHealthFlasks(), NewValue);
+	}
+	else if (Attribute == GetMaxManaFlasksAttribute())
+	{
+		ClampCurrentToMax(GetManaFlasksAttribute(), GetManaFlasks(), NewValue);
 	}
 }
 
@@ -93,6 +114,10 @@ void UCombatAttributeSet::PostGameplayEffectExecute(const struct FGameplayEffect
 		if (ABaseCharacter* Owner = Cast<ABaseCharacter>(GetOwningActor()))
 		{
 			Owner->ShowDamageNumber(Damage);
+			if (NewHealth > 0.0f)
+			{
+				Owner->PlayHitReact(); //play the hit react
+			}
 		}
 		//Player death called
 		if (OldHealth > 0.0f && NewHealth <= 0.0f)
