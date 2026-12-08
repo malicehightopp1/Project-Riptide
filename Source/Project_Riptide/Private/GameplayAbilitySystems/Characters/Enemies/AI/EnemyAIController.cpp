@@ -84,6 +84,11 @@ void AEnemyAIController::OnTargetPerceptionUpdated(AActor* Actor, FAIStimulus St
 	}
 	else
 	{
+		if (GetPawn() && GetPawn()->GetDistanceTo(Actor) < 600.0f)
+		{
+			return;
+		}
+
 		Blackboard->ClearValue(EnemyBBKeys::TargetActor);
 		Blackboard->SetValueAsVector(EnemyBBKeys::LastKnownLocation, Stimulus.StimulusLocation);
 		ClearFocus(EAIFocusPriority::Gameplay);

@@ -19,7 +19,7 @@ void UMeleeAttackAbility::ActivateAbility(const FGameplayAbilitySpecHandle Handl
 	}
 
 	//Listen for the hitbox saying "I hit something"
-	UAbilityTask_WaitGameplayEvent* WaitHit = UAbilityTask_WaitGameplayEvent::WaitGameplayEvent(this, CombatTags::Event_Melee_Hit, nullptr, /*OnlyTriggerOnce*/ false, /*OnlyMatchExact*/ true);
+	UAbilityTask_WaitGameplayEvent* WaitHit = UAbilityTask_WaitGameplayEvent::WaitGameplayEvent(this, CombatTags::Event_Melee_Hit, nullptr, false, /*OnlyMatchExact*/ true);
 	WaitHit->EventReceived.AddDynamic(this, &UMeleeAttackAbility::OnHitEvent);
 	WaitHit->ReadyForActivation();
 

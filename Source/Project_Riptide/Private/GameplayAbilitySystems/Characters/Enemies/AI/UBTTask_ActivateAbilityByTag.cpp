@@ -23,12 +23,16 @@ EBTNodeResult::Type UUBTTask_ActivateAbilityByTag::ExecuteTask(UBehaviorTreeComp
 	UAbilitySystemComponent* ASC = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(Pawn);
 	if (!Pawn || !ASC || AbilityTags.IsEmpty())
 	{
+		UE_LOG(LogTemp, Warning, TEXT("[BT ATTACK] %s: no pawn/ASC or no Ability Tags on the node"), *GetNameSafe(Pawn)); //TEMP
 		return EBTNodeResult::Failed;
 	}
 	CachedASC = ASC;
 	CachedPawn = Pawn;
 	bTelegraphing = false;
 
+	UE_LOG(LogTemp, Warning, TEXT("[BT ATTACK] %s: task started"), *GetNameSafe(Pawn)); //TEMP
+
+	//Pick one tag at random and find the granted ability with it
 	TArray<FGameplayTag> Tags;
 	AbilityTags.GetGameplayTagArray(Tags);
 	const FGameplayTag Chosen = Tags[FMath::RandRange(0, Tags.Num() - 1)];
@@ -38,8 +42,10 @@ EBTNodeResult::Type UUBTTask_ActivateAbilityByTag::ExecuteTask(UBehaviorTreeComp
 	{
 		if (Spec.Ability && Spec.Ability->GetAssetTags().HasTagExact(Chosen))
 		{
-			if (!Spec.Ability->CanActivateAbility(Spec.Handle, ASC->AbilityActorInfo.Get()))
+			const UGameplayAbility* AbilityToCheck = Spec.GetPrimaryInstance() ? Spec.GetPrimaryInstance() : Spec.Ability.Get();
+			if (!AbilityToCheck->CanActivateAbility(Spec.Handle, ASC->AbilityActorInfo.Get()))
 			{
+				UE_LOG(LogTemp, Warning, TEXT("[BT ATTACK] %s: %s is on cooldown or blocked"), *GetNameSafe(Pawn), *GetNameSafe(Spec.Ability)); //TEMP
 				return EBTNodeResult::Failed;
 			}
 			ActiveHandle = Spec.Handle;
@@ -48,10 +54,10 @@ EBTNodeResult::Type UUBTTask_ActivateAbilityByTag::ExecuteTask(UBehaviorTreeComp
 	}
 	if (!ActiveHandle.IsValid())
 	{
-		return EBTNodeResult::Failed; //not granted
+		UE_LOG(LogTemp, Warning, TEXT("[BT ATTACK] %s: no granted ability has asset tag %s"), *GetNameSafe(Pawn), *Chosen.ToString()); //TEMP
+		return EBTNodeResult::Failed;
 	}
 
-	//Too many enemies already attacking -> fail so the tree waits its turn
 	if (bRequiresAttackToken)
 	{
 		const UBlackboardComponent* BB = OwnerComp.GetBlackboardComponent();
@@ -60,6 +66,7 @@ EBTNodeResult::Type UUBTTask_ActivateAbilityByTag::ExecuteTask(UBehaviorTreeComp
 		{
 			if (!Player->TryReserveAttackToken(Pawn))
 			{
+				UE_LOG(LogTemp, Warning, TEXT("[BT ATTACK] %s: no token - others are attacking"), *GetNameSafe(Pawn)); //TEMP
 				return EBTNodeResult::Failed;
 			}
 			TokenOwner = Player;
@@ -129,10 +136,6 @@ void UUBTTask_ActivateAbilityByTag::TickTask(UBehaviorTreeComponent& OwnerComp, 
 EBTNodeResult::Type UUBTTask_ActivateAbilityByTag::AbortTask(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory)
 {
 	bTelegraphing = false;
-	if (CachedASC.IsValid() && ActiveHandle.IsValid())
-	{
-		CachedASC->CancelAbilityHandle(ActiveHandle);
-	}
 	ReleaseToken();
 	return EBTNodeResult::Aborted;
 }
