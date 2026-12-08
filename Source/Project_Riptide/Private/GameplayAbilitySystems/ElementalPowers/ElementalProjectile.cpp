@@ -9,6 +9,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/ProjectileMovementComponent.h"
+#include "GameplayAbilitySystems/Characters/Player/PlayerCharacter.h"
 
 AElementalProjectile::AElementalProjectile()
 {
@@ -79,6 +80,13 @@ void AElementalProjectile::OnProjectileStopped(const FHitResult& ImpactResult)
 bool AElementalProjectile::TryHit(AActor* OtherActor)
 {
 	if (bHandled || !OtherActor || OtherActor == this || OtherActor == GetInstigator())
+	{
+		return false;
+	}
+	
+	//Brandin - added this so the range ai enemies when they shoot it shoots through other ai enemies to hit the player - just a safety
+	const APawn* Shooter = GetInstigator();
+	if (Shooter && Shooter->IsA<APlayerCharacter>() == OtherActor->IsA<APlayerCharacter>())
 	{
 		return false;
 	}

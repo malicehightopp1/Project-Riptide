@@ -79,6 +79,19 @@ public:
 	UPROPERTY(BlueprintReadOnly, Category = "AttributeSets  | Stats") FGameplayAttributeData PowerDamageMultiplier;
 	ATTRIBUTE_ACCESSORS(UCombatAttributeSet, PowerDamageMultiplier)
 	
+	//----------------------------------------------------------------------------------//
+	//									Flasks
+	//----------------------------------------------------------------------------------//
+	UPROPERTY(BlueprintReadOnly, Category = "AttributeSets | Flasks") FGameplayAttributeData HealthFlasks;
+	ATTRIBUTE_ACCESSORS(UCombatAttributeSet, HealthFlasks)
+	UPROPERTY(BlueprintReadOnly, Category = "AttributeSets | Flasks") FGameplayAttributeData MaxHealthFlasks;
+	ATTRIBUTE_ACCESSORS(UCombatAttributeSet, MaxHealthFlasks)
+
+	UPROPERTY(BlueprintReadOnly, Category = "AttributeSets | Flasks") FGameplayAttributeData ManaFlasks;
+	ATTRIBUTE_ACCESSORS(UCombatAttributeSet, ManaFlasks)
+	UPROPERTY(BlueprintReadOnly, Category = "AttributeSets | Flasks") FGameplayAttributeData MaxManaFlasks;
+	ATTRIBUTE_ACCESSORS(UCombatAttributeSet, MaxManaFlasks)
+	
 	//Temporary valie 
 	UPROPERTY(BlueprintReadOnly, Category = "AttributeSets  | Meta") FGameplayAttributeData IncomingDamage;
 	ATTRIBUTE_ACCESSORS(UCombatAttributeSet, IncomingDamage)

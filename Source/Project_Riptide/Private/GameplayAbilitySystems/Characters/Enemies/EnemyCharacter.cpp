@@ -21,11 +21,27 @@ AEnemyCharacter::AEnemyCharacter(const FObjectInitializer& ObjectInitializer) : 
 	GetCharacterMovement()->RotationRate = FRotator(0.0f, 360.0f, 0.0f);
 	GetCharacterMovement()->MaxWalkSpeed = 350.0f;
 	
+	//Health bar UI
 	HealthBarWidget = CreateDefaultSubobject<UWidgetComponent>(TEXT("HealthBarWidget"));
 	HealthBarWidget->SetupAttachment(RootComponent);
 	HealthBarWidget->SetRelativeLocation(FVector(0.0f, 0.0f, 110.0f));
 	HealthBarWidget->SetWidgetSpace(EWidgetSpace::Screen);
 	HealthBarWidget->SetDrawSize(FVector2D(120.0f, 12.0f));
+	
+	//Lock on UI 
+	LockOnMarker = CreateDefaultSubobject<UWidgetComponent>(TEXT("LockOnMarker"));
+	LockOnMarker->SetupAttachment(RootComponent);
+	LockOnMarker->SetWidgetSpace(EWidgetSpace::Screen);
+	LockOnMarker->SetDrawSize(FVector2D(32.0f, 32.0f));
+	LockOnMarker->SetVisibility(false);
+}
+
+void AEnemyCharacter::SetLockOnMarkerVisible(bool bVisible)
+{
+	if (LockOnMarker)
+	{
+		LockOnMarker->SetVisibility(bVisible);
+	}
 }
 
 TSubclassOf<UGameplayEffect> AEnemyCharacter::GetStatsEffect() const

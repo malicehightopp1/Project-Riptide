@@ -28,6 +28,13 @@ protected:
 	
 	UPROPERTY(BlueprintReadOnly, Category = "Locomotion") bool bIsInAir = false;
 	UPROPERTY(BlueprintReadOnly, Category = "Locomotion") bool bIsMoving = false;  //has input AND speed - good for idle <-> move transitions
+	
+	//----------------------------------------------------------------------------------//
+	//                   Strafing (lock-on)
+	//----------------------------------------------------------------------------------//
+	UPROPERTY(BlueprintReadOnly, Category = "Locomotion|Strafe") bool bIsStrafing = false;
+	UPROPERTY(BlueprintReadOnly, Category = "Locomotion|Strafe") float SmoothedDirection = 0.0f;
+	UPROPERTY(EditDefaultsOnly, Category = "Locomotion|Strafe") float DirectionInterpSpeed = 6.0f;
 
 private:
 	UPROPERTY() TObjectPtr<ACharacter> OwningCharacter;

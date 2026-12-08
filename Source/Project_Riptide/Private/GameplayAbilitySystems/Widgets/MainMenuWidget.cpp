@@ -20,6 +20,11 @@ void UMainMenuWidget::NativeOnInitialized()
 	BackButton->OnClicked.AddDynamic(this, &UMainMenuWidget::HandleBackClicked);
 	StartButton->OnClicked.AddDynamic(this, &UMainMenuWidget::HandleStartClicked);
 	
+	if (ContinueButton)
+	{
+		ContinueButton->OnClicked.AddDynamic(this, &UMainMenuWidget::HandleContinueClicked);
+	}
+	
 	//Find every class card in the layout
 	WidgetTree->ForEachWidget([this](UWidget* Widget)
 	{
@@ -34,6 +39,11 @@ void UMainMenuWidget::NativeConstruct()
 {
 	Super::NativeConstruct();
 	
+	if (ContinueButton)
+	{
+		const UCombatGameInstance* GI = Cast<UCombatGameInstance>(GetGameInstance());
+		ContinueButton->SetVisibility(GI && GI->HasSaveGame() ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+	}
 	//Start on the main page
 	MenuSwitcher->SetActiveWidgetIndex(0);
 	
@@ -70,8 +80,24 @@ void UMainMenuWidget::HandleStartClicked()
 		UE_LOG(LogTemp, Error, TEXT("No Gameplay Level set in WBP_MainMenu Class Defaults!"));
 		return;
 	}
-	
+
+	//Start on class select = new game, wipes the old save
+	if (UCombatGameInstance* GI = Cast<UCombatGameInstance>(GetGameInstance()))
+	{
+		GI->StartNewGame();
+	}
+
 	//Class is already saved in the game instance - it survives the level change
+	UGameplayStatics::OpenLevelBySoftObjectPtr(this, GameplayLevel);
+}
+void UMainMenuWidget::HandleContinueClicked()
+{
+	UCombatGameInstance* GI = Cast<UCombatGameInstance>(GetGameInstance());
+	if (GameplayLevel.IsNull() || !GI || !GI->ContinueFromSave())
+	{
+		UE_LOG(LogTemp, Error, TEXT("Continue failed - no Gameplay Level set or the save couldn't be loaded"));
+		return;
+	}
 	UGameplayStatics::OpenLevelBySoftObjectPtr(this, GameplayLevel);
 }
 #pragma endregion Page Buttons

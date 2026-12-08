@@ -90,6 +90,47 @@ void ABaseCharacter::ShowDamageNumber(float Amount)
 	}
 }
 
+void ABaseCharacter::FlashOverlay(class UMaterialInterface* Overlay, float Duration)
+{
+	if (!Overlay || !GetMesh() || Duration <= 0.0f)
+	{
+		return;
+	}
+
+	GetMesh()->SetOverlayMaterial(Overlay);
+	GetWorldTimerManager().SetTimer(OverlayTimer, FTimerDelegate::CreateWeakLambda(this, [this]()
+	{
+		if (GetMesh()) {GetMesh()->SetOverlayMaterial(nullptr);}}), Duration, false);
+}
+
+void ABaseCharacter::PlayHitReact()
+{
+	if (HitReactMontages.IsEmpty() || !CombatAbilitySystemComponent)
+	{
+		return;
+	}
+	//Dead, or bosses/heavy swings that can't be staggered
+	if (CombatAbilitySystemComponent->HasMatchingGameplayTag(CombatTags::State_Dead) || CombatAbilitySystemComponent->HasMatchingGameplayTag(CombatTags::State_SuperArmor))
+	{
+		return;
+	}
+	if (MeleeHitbox)
+	{
+		MeleeHitbox->EndTrace(); //getting hit cancels your swing
+	}
+	PlayAnimMontage(HitReactMontages[FMath::RandRange(0, HitReactMontages.Num() - 1)]);
+}
+
+void ABaseCharacter::ApplyHitStop(float Duration)
+{
+	if (Duration <= 0.0f)
+	{
+		return;
+	}
+	CustomTimeDilation = 0.05f;
+	GetWorldTimerManager().SetTimer(HitStopTimer, FTimerDelegate::CreateWeakLambda(this, [this](){CustomTimeDilation = 1.0f;}), Duration, false);
+}
+
 // Called when the game starts or when spawned
 void ABaseCharacter::BeginPlay()
 {
