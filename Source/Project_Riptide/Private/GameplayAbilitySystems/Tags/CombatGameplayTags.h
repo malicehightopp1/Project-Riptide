@@ -14,11 +14,13 @@ namespace CombatTags
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_SuperArmor);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_Dodging);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_Drinking);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_CanMoveCancel);
 	
 	//Abilities
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_Attack_Light);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_Attack_Ranged);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_Attack_Slam);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_Attack);
 
 	//Classes
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Class_Warrior);
