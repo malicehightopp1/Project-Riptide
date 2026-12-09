@@ -10,6 +10,7 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/ProjectileMovementComponent.h"
 #include "GameplayAbilitySystems/Characters/Player/PlayerCharacter.h"
+#include "NiagaraFunctionLibrary.h"
 
 AElementalProjectile::AElementalProjectile()
 {
@@ -65,8 +66,16 @@ void AElementalProjectile::BeginPlay()
 	}
 }
 
+void AElementalProjectile::PlayImpactEffect(const FVector& Location)
+{
+	if (ImpactEffect)
+	{
+		UNiagaraFunctionLibrary::SpawnSystemAtLocation(this, ImpactEffect, Location, GetActorRotation());
+	}
+}
+
 void AElementalProjectile::OnProjectileOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor,
-	UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult)
+                                               UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult)
 {
 	TryHit(OtherActor);
 }
@@ -74,6 +83,7 @@ void AElementalProjectile::OnProjectileOverlap(UPrimitiveComponent* OverlappedCo
 void AElementalProjectile::OnProjectileStopped(const FHitResult& ImpactResult)
 {
 	// Hit a wall or the floor.
+	PlayImpactEffect(ImpactResult.ImpactPoint);
 	Destroy();
 }
 
@@ -111,6 +121,7 @@ bool AElementalProjectile::TryHit(AActor* OtherActor)
 		Ability->ApplyDamageToTarget(OtherActor, BaseDamage, true, AffinityTag);
 	}
 
+	PlayImpactEffect(GetActorLocation());
 	Destroy();
 	return true;
 }

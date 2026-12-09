@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "GameplayAbilitySystems/Characters/BaseCharacter.h"
 #include "GameplayAbilitySystems/GameControllers/CombatGameInstance.h"
+#include "NiagaraSystem.h"
 #include "PlayerCharacter.generated.h"
 
 /**
