@@ -33,16 +33,9 @@ void UConsumeAffinityAbility::ActivateAbility(
 		UE_LOG(LogTemp, Warning, TEXT("[Consumable] Consume ability ran but couldn't apply. Item: %s, AffinityComponent: %s"),
 			*GetNameSafe(AffinityData), AffinityComp ? TEXT("present") : TEXT("MISSING"));
 
-		// TEMP (testing aid)
-		if (GEngine)
-		{
-			GEngine->AddOnScreenDebugMessage(-1, 8.f, FColor::Red,
-				TEXT("Consume ability ran but couldn't apply the affinity. Does the player Blueprint have an AffinityComponent, and is the item an AffinityConsumableData?"));
-		}
-
 		EndAbility(Handle, ActorInfo, ActivationInfo, true, true);
 		return;
 	}
-
+	
 	EndAbility(Handle, ActorInfo, ActivationInfo, true, false);
 }

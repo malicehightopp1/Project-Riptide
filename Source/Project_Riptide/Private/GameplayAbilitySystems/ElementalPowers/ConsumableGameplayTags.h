@@ -8,4 +8,7 @@
 namespace ConsumableTags
 {
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Item_ConsumeAffinity);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_Consuming);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_Invulnerable);
+	
 }

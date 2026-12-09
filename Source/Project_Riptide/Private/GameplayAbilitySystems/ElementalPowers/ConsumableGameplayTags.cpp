@@ -6,4 +6,7 @@
 namespace ConsumableTags
 {
 	UE_DEFINE_GAMEPLAY_TAG(Event_Item_ConsumeAffinity, "Event.Item.ConsumeAffinity");
+	UE_DEFINE_GAMEPLAY_TAG(State_Consuming, "State.Consuming");
+	UE_DEFINE_GAMEPLAY_TAG(State_Invulnerable, "State.Invulnerable");
+	
 }

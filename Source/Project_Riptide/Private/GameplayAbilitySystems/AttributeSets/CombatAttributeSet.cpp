@@ -5,6 +5,7 @@
 
 #include "GameplayEffectExtension.h"
 #include "GameplayAbilitySystems/Characters/BaseCharacter.h"
+#include "GameplayAbilitySystems/ElementalPowers/ConsumableGameplayTags.h"
 
 UCombatAttributeSet::UCombatAttributeSet()
 {
@@ -104,6 +105,12 @@ void UCombatAttributeSet::PostGameplayEffectExecute(const struct FGameplayEffect
 		{
 			return;
 		}
+		// Jose added this for consume affinity invulnerability ---
+		if (Data.Target.HasMatchingGameplayTag(ConsumableTags::State_Invulnerable.GetTag()))
+		{
+			return;
+		}
+		// --------------------------------------------------------
 		const float OldHealth = GetHealth();
 		const float NewHealth = FMath::Clamp(OldHealth - Damage, 0.0f, GetMaxHealth());
 		SetHealth(NewHealth);

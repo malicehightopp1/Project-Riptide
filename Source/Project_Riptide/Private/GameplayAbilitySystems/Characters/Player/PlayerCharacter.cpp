@@ -17,6 +17,7 @@
 #include "GameplayAbilitySystems/Widgets/PlayerHUDWidget.h"
 #include "GameplayAbilitySystems/Widgets/StatsMenuWidget.h"
 #include "GameplayAbilitySystems/ElementalPowers/ConsumableInteractComponent.h"
+#include "GameplayAbilitySystems/ElementalPowers/ConsumableGameplayTags.h"
 #include "GameplayAbilitySystems/SaveManagers/RiptideSaveGame.h"
 #include "GameplayAbilitySystems/Tags/CombatGameplayTags.h"
 #include "GameplayAbilitySystems/Widgets/PauseWidget/PauseMenuWidget.h"
@@ -349,6 +350,12 @@ void APlayerCharacter::SetupPlayerInputComponent(class UInputComponent* PlayerIn
 }
 void APlayerCharacter::HandleAbilityInputPressed(FGameplayTag InputTag)
 {
+	// Jose Added this to know when the player is in the Consuming state ---
+	if (CombatAbilitySystemComponent && CombatAbilitySystemComponent->HasMatchingGameplayTag(ConsumableTags::State_Consuming.GetTag()))
+	{
+		return;
+	}
+	//----------------------------------------------------------------------
 	if (bStatsMenuOpen)
 	{
 		return;
@@ -371,6 +378,13 @@ void APlayerCharacter::HandleAbilityInputReleased(FGameplayTag InputTag)
 
 void APlayerCharacter::HandleInteractPressed(const struct FInputActionValue& InputActionValue)
 {
+	// Jose Added this to know when the player is in the Consuming state ---
+	if (CombatAbilitySystemComponent && CombatAbilitySystemComponent->HasMatchingGameplayTag(ConsumableTags::State_Consuming.GetTag()))
+	{
+		return;
+	}
+	//----------------------------------------------------------------------
+	
 	if (bStatsMenuOpen || bShrineMenuOpen)
 	{
 		return;
@@ -616,11 +630,18 @@ void APlayerCharacter::HandleMoveInput(const struct FInputActionValue& InputActi
 
 void APlayerCharacter::HandleJumpInput(const struct FInputActionValue& InputActionValue)
 {
+	// Jose Added this to know when the player is in the Consuming state ---
+	if (CombatAbilitySystemComponent && CombatAbilitySystemComponent->HasMatchingGameplayTag(ConsumableTags::State_Consuming.GetTag()))
+	{
+		return;
+	}
+	// ---------------------------------------------------------------------
+	
 	if (CombatAbilitySystemComponent && (CombatAbilitySystemComponent->HasMatchingGameplayTag(CombatTags::State_Attacking) || CombatAbilitySystemComponent->HasMatchingGameplayTag(CombatTags::State_Drinking)))
 	{
 		return; //finish the attack/drink first
 	}
-	Jump(); //We dont need a "HandleJumpInput" technically we could just call jump, but for consistency we will use it 
+	Jump(); //We don't need a "HandleJumpInput" technically we could just call jump, but for consistency we will use it 
 }
 #pragma endregion Player Locomotion/Input Actions
 

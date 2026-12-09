@@ -11,8 +11,6 @@
  * once the player finishes holding E). Reads the affinity asset from the event and applies it
  * through the player's UAffinityComponent.
  *
- * Derives from UCombatGameplayAbility so it can sit in ABaseCharacter::StartupAbilities.
- * Later phases add the attack lockout, invulnerability and camera sequence here.
  */
 
 UCLASS()
