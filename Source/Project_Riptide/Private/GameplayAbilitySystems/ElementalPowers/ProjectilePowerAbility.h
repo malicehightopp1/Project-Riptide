@@ -5,15 +5,14 @@
 #include "CoreMinimal.h"
 #include "GameplayAbilitySystems/GameplayAbilities/CombatGameplayAbility.h"
 #include "GameplayTagContainer.h"
+#include "NiagaraSystem.h"
 #include "ProjectilePowerAbility.generated.h"
 
 class AElementalProjectile;
+class UNiagaraSystem;
 
 /**
- * A power that fires one projectile where the camera is aiming (Fireball, Water Bolt, Rock Throw...).
- * Make a Blueprint child per power (GA_Fire_Fireball, ...) and fill in the settings below.
- *
- * Remember to set the Input Tag (e.g. Input.Power): the ability system finds the power by that tag.
+ * A power that fires one projectile where the camera is aiming (Fireball, Water Bolt).
  */
 
 UCLASS()
@@ -43,6 +42,10 @@ public:
 	/** Where the projectile starts, relative to the character: X forward, Y right, Z up. */
 	UPROPERTY(EditDefaultsOnly, Category = "Power")
 	FVector SpawnOffset = FVector(60.f, 0.f, 50.f);
+	
+	/** Played at the player's hand when the power is cast. */
+	UPROPERTY(EditDefaultsOnly, Category = "Power|Effects")
+	TObjectPtr<UNiagaraSystem> CastEffect;
 
 	/** How far ahead of the camera the aim point is searched for. */
 	UPROPERTY(EditDefaultsOnly, Category = "Power")

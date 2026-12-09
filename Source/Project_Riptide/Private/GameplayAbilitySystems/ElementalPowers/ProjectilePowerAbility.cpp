@@ -7,6 +7,7 @@
 #include "Engine/World.h"
 #include "GameFramework/Controller.h"
 #include "GameFramework/Pawn.h"
+#include "NiagaraFunctionLibrary.h"
 
 void UProjectilePowerAbility::ActivateAbility(
 	const FGameplayAbilitySpecHandle Handle,
@@ -65,6 +66,11 @@ void UProjectilePowerAbility::ActivateAbility(
 	}
 
 	const FTransform SpawnTransform(SpawnRotation, SpawnLocation);
+	
+	if (CastEffect)
+	{
+		UNiagaraFunctionLibrary::SpawnSystemAtLocation(World, CastEffect, SpawnLocation, SpawnRotation);
+	}
 
 	// Deferred spawn: lets us hand over the damage details before the projectile starts to fly.
 	AElementalProjectile* Projectile = World->SpawnActorDeferred<AElementalProjectile>(
