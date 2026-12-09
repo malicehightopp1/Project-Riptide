@@ -6,57 +6,63 @@
 #include "AbilitySystemBlueprintLibrary.h"
 #include "GameplayAbilitySystems/AttributeSets/CombatAttributeSet.h"
 #include "GameplayAbilitySystems/Characters/BaseCharacter.h"
+#include "GameplayAbilitySystems/Characters/Player/PlayerCharacter.h"
+#include "GameplayAbilitySystems/Tags/CombatGameplayTags.h"
 
 UCombatGameplayAbility::UCombatGameplayAbility()
 {
 	InstancingPolicy = EGameplayAbilityInstancingPolicy::InstancedPerActor;
 }
 
-void UCombatGameplayAbility::ApplyDamageToTarget(AActor* TargetActor, float BaseDamage, bool bIsPowerDamage,FGameplayTag AffinityTag)
+bool UCombatGameplayAbility::ApplyDamageToTarget(AActor* TargetActor, float BaseDamage, bool bIsPowerDamage, FGameplayTag AffinityTag)
 {
-    UAbilitySystemComponent* AttackerASC = GetAbilitySystemComponentFromActorInfo();
-    UAbilitySystemComponent* TargetASC = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(TargetActor);
+	UAbilitySystemComponent* AttackerASC = GetAbilitySystemComponentFromActorInfo();
+	UAbilitySystemComponent* TargetASC = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(TargetActor);
+	if (!AttackerASC || !TargetASC || AttackerASC == TargetASC)
+	{
+		return false;
+	}
 
-    //No ASC = can't be damaged.
-    if (!AttackerASC || !TargetASC || AttackerASC == TargetASC)
-    {
-		return;
-    }
+	//Dead or mid-dodge = no damage
+	if (TargetASC->HasMatchingGameplayTag(CombatTags::State_Dead) || TargetASC->HasMatchingGameplayTag(CombatTags::State_Invulnerable))
+	{
+		return false;
+	}
 
-    //Don't keep hitting
-    if (TargetASC->HasMatchingGameplayTag(FGameplayTag::RequestGameplayTag(FName("State.Dead"))))
-    {
-		return;
-    }
+	const ABaseCharacter* Attacker = Cast<ABaseCharacter>(GetAvatarActorFromActorInfo());
+	if (!Attacker || !Attacker->DamageEffect)
+	{
+		return false;
+	}
 
-    //The damage effect
-    const ABaseCharacter* Attacker = Cast<ABaseCharacter>(GetAvatarActorFromActorInfo());
-    if (!Attacker || !Attacker->DamageEffect)
-    {
-		return;
-    }
-	
-    const FGameplayAttribute MultiplierAttribute = bIsPowerDamage ? UCombatAttributeSet::GetPowerDamageMultiplierAttribute() : UCombatAttributeSet::GetWeaponDamageMultiplierAttribute();
+	if (Attacker->IsA<APlayerCharacter>() == TargetActor->IsA<APlayerCharacter>())
+	{
+		return false;
+	}
 
-    float FinalDamage = BaseDamage * AttackerASC->GetNumericAttribute(MultiplierAttribute);
+	const FGameplayAttribute MultiplierAttribute = bIsPowerDamage ? UCombatAttributeSet::GetPowerDamageMultiplierAttribute() : UCombatAttributeSet::GetWeaponDamageMultiplierAttribute();
+	float FinalDamage = BaseDamage * AttackerASC->GetNumericAttribute(MultiplierAttribute);
 
-    //This gives the affinity bonus
-    if (AffinityTag.IsValid() && AttackerASC->HasMatchingGameplayTag(AffinityTag))
-    {
-        FinalDamage *= 1.25f;
-    }
+	if (AffinityTag.IsValid() && AttackerASC->HasMatchingGameplayTag(AffinityTag))
+	{
+		FinalDamage *= AffinityDamageBonus;
+	}
 
-	//TODO: this is temp remember to REMOVE this
-    UE_LOG(LogTemp, Warning, TEXT("------[DAMAGE] Base %.0f -> Final %.1f------"), BaseDamage, FinalDamage);
-    
-    //"Outgoing spec" = a copy made BY this ability, so it remembers who attacked (for XP)
-    FGameplayEffectSpecHandle DamageSpec = MakeOutgoingGameplayEffectSpec(Attacker->DamageEffect, GetAbilityLevel());
-    if (!DamageSpec.IsValid()) return;
+	FGameplayEffectSpecHandle DamageSpec = MakeOutgoingGameplayEffectSpec(Attacker->DamageEffect, GetAbilityLevel());
+	if (!DamageSpec.IsValid())
+	{
+		return false;
+	}
+	DamageSpec.Data->SetSetByCallerMagnitude(CombatTags::Data_Damage, FinalDamage);
+	AttackerASC->ApplyGameplayEffectSpecToTarget(*DamageSpec.Data.Get(), TargetASC);
 
-    //Fill the Data.Damage blank with our number
-    DamageSpec.Data->SetSetByCallerMagnitude(FGameplayTag::RequestGameplayTag(FName("Data.Damage")), FinalDamage);
-
-    //Send it. GE_Damage puts FinalDamage into the target's IncomingDamage,
-    //and the attribute set takes it from there (Health -> death -> XP)
-    AttackerASC->ApplyGameplayEffectSpecToTarget(*DamageSpec.Data.Get(), TargetASC);
+	if (StatusEffectOnHit) //THIS IS FOR SETTING the status effect based on per ability
+	{
+		FGameplayEffectSpecHandle StatusSpec = MakeOutgoingGameplayEffectSpec(StatusEffectOnHit, GetAbilityLevel());
+		if (StatusSpec.IsValid())
+		{
+			AttackerASC->ApplyGameplayEffectSpecToTarget(*StatusSpec.Data.Get(), TargetASC);
+		}
+	}
+	return true;
 }

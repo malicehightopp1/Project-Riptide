@@ -90,6 +90,29 @@ void ABaseCharacter::ShowDamageNumber(float Amount)
 	}
 }
 
+void ABaseCharacter::FlashOverlay(class UMaterialInterface* Overlay, float Duration)
+{
+	if (!Overlay || !GetMesh() || Duration <= 0.0f)
+	{
+		return;
+	}
+
+	GetMesh()->SetOverlayMaterial(Overlay);
+	GetWorldTimerManager().SetTimer(OverlayTimer, FTimerDelegate::CreateWeakLambda(this, [this]()
+	{
+		if (GetMesh()) {GetMesh()->SetOverlayMaterial(nullptr);}}), Duration, false);
+}
+
+void ABaseCharacter::ApplyHitStop(float Duration)
+{
+	if (Duration <= 0.0f)
+	{
+		return;
+	}
+	CustomTimeDilation = 0.05f;
+	GetWorldTimerManager().SetTimer(HitStopTimer, FTimerDelegate::CreateWeakLambda(this, [this](){CustomTimeDilation = 1.0f;}), Duration, false);
+}
+
 // Called when the game starts or when spawned
 void ABaseCharacter::BeginPlay()
 {
@@ -180,3 +203,80 @@ UAbilitySystemComponent* ABaseCharacter::GetAbilitySystemComponent() const
 	return CombatAbilitySystemComponent;
 }
 #pragma endregion Getters and setters
+#pragma region Hit Reactions
+bool ABaseCharacter::IsHeavyHit(float Damage) const
+{
+	const float MaxHealth = CombatAttributeSet ? CombatAttributeSet->GetMaxHealth() : 0.0f;
+	return MaxHealth > 0.0f && Damage >= MaxHealth * HeavyHitPercent;
+}
+
+void ABaseCharacter::OnHitReceived(AActor* Attacker, float Damage)
+{
+	if (!CombatAbilitySystemComponent || CombatAbilitySystemComponent->HasMatchingGameplayTag(CombatTags::State_Dead))
+	{
+		return;
+	}
+
+	FlashOverlay(HitFlashOverlay, HitFlashDuration);
+	if (CombatAbilitySystemComponent->HasMatchingGameplayTag(CombatTags::State_SuperArmor))
+	{
+		return;
+	}
+
+	const bool bHeavy = IsHeavyHit(Damage);
+
+	FVector ToAttacker = Attacker ? (Attacker->GetActorLocation() - GetActorLocation()).GetSafeNormal2D() : FVector::ZeroVector;
+	if (ToAttacker.IsNearlyZero())
+	{
+		ToAttacker = GetActorForwardVector();
+	}
+
+	const float Push = bHeavy ? HeavyKnockbackStrength : KnockbackStrength;
+	if (Push > 0.0f)
+	{
+		LaunchCharacter(-ToAttacker * Push + FVector(0.0f, 0.0f, bHeavy ? 150.0f : 0.0f), true, false);
+	}
+
+	if (MeleeHitbox)
+	{
+		MeleeHitbox->EndTrace();
+	}
+
+	UAnimMontage* Montage = nullptr;
+	if (bHeavy && HeavyHitReact)
+	{
+		Montage = HeavyHitReact;
+	}
+	else
+	{
+		const float Angle = FMath::RadiansToDegrees(FMath::Atan2(
+			FVector::DotProduct(ToAttacker, GetActorRightVector()),
+			FVector::DotProduct(ToAttacker, GetActorForwardVector())));
+
+		const TArray<TObjectPtr<UAnimMontage>>* List = &HitReactMontages; //front / default
+		if (FMath::Abs(Angle) > 135.0f && !HitReactFromBack.IsEmpty())
+		{
+			List = &HitReactFromBack;
+		}
+		else if (Angle > 45.0f && Angle <= 135.0f && !HitReactFromRight.IsEmpty())
+		{
+			List = &HitReactFromRight;
+		}
+		else if (Angle < -45.0f && Angle >= -135.0f && !HitReactFromLeft.IsEmpty())
+		{
+			List = &HitReactFromLeft;
+		}
+
+		if (!List->IsEmpty())
+		{
+			Montage = (*List)[FMath::RandRange(0, List->Num() - 1)];
+		}
+	}
+
+	//Playing it interrupts whatever montage was running (attack, drink) - that ability ends
+	if (Montage)
+	{
+		PlayAnimMontage(Montage);
+	}
+}
+#pragma endregion Hit Reactions

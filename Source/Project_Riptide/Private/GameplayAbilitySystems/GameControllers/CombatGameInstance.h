@@ -23,10 +23,24 @@ class UCombatGameInstance : public UGameInstance
 	
 public:
 	UPROPERTY() ECharacterClass SelectedClass = ECharacterClass::Warrior;
+
+	//----------------------------------------------------------------------------------//
+	//									Save / Load
+	//----------------------------------------------------------------------------------//
 	
-	//Note: this for calling the selected class later or betetr to tell the player and attribute set what gameplay effect to add
-	/*if (UCombatGameInstance* GI = Cast<UCombatGameInstance>(GetGameInstance()))
-	{
-		GI->SelectedClass = ECharacterClass::Tank;
-	}*/
+	//Save loaded by Continue - the player applies it when it spawns, then clears it
+	UPROPERTY() TObjectPtr<class URiptideSaveGame> PendingLoad;
+
+	//World progress for this run
+	UPROPERTY() TArray<FName> LitShrines;
+	UPROPERTY() TArray<FName> DefeatedBosses;
+
+	bool HasSaveGame() const;
+	bool ContinueFromSave(); //Main menu Continue
+	void StartNewGame();//Main menu New Game -> Start (wipes the save)
+
+	void MarkShrineLit(FName ShrineID) { LitShrines.AddUnique(ShrineID); }
+	bool IsShrineLit(FName ShrineID) const { return LitShrines.Contains(ShrineID); }
+	void MarkBossDefeated(FName BossID) { DefeatedBosses.AddUnique(BossID); }
+	bool IsBossDefeated(FName BossID) const { return DefeatedBosses.Contains(BossID); }
 };

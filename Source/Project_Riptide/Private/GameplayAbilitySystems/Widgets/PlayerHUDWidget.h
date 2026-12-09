@@ -24,6 +24,9 @@ protected:
 	UPROPERTY(meta = (BindWidgetOptional)) TObjectPtr<class UProgressBar> StaminaBar;
 	UPROPERTY(meta = (BindWidgetOptional)) TObjectPtr<class UProgressBar> ManaBar;
 
+	UPROPERTY(meta = (BindWidgetOptional)) TObjectPtr<class UTextBlock> HealthFlaskText;
+	UPROPERTY(meta = (BindWidgetOptional)) TObjectPtr<class UTextBlock> ManaFlaskText;
+	
 private:
 	//for changing the ui
 	void OnVitalChanged(const FOnAttributeChangeData& Data);

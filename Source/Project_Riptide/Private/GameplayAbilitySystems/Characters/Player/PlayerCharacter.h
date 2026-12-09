@@ -124,4 +124,109 @@ private:
 	UPROPERTY(EditDefaultsOnly, Category = "Input") class UInputAction* InteractAction;
 	void HandleInteractPressed(const struct FInputActionValue& InputActionValue);
 	void HandleInteractReleased(const struct FInputActionValue& InputActionValue);
+	
+	//----------------------------------------------------------------------------------//
+	//									Lock-on
+	//----------------------------------------------------------------------------------//
+public:
+	
+	virtual void Tick(float DeltaSeconds) override;
+	
+	UFUNCTION(BlueprintPure, Category = "LockOn") bool IsLockedOn() const { return LockedTarget.IsValid(); }
+private:
+	
+	UPROPERTY(EditDefaultsOnly, Category = "Input") class UInputAction* LockOnAction;
+	UPROPERTY(EditDefaultsOnly, Category = "LockOn") float LockOnRange = 1500.0f;
+	UPROPERTY(EditDefaultsOnly, Category = "LockOn") float LockOnInterpSpeed = 10.0f;
+	UPROPERTY(EditDefaultsOnly, Category = "LockOn") float LockOnPitch = -15.0f; //tilt camera down a bit
+	
+	TWeakObjectPtr<class AEnemyCharacter> LockedTarget;
+	
+	void HandleLockOnInput(const struct FInputActionValue& InputActionValue);
+	class AEnemyCharacter* FindLockOnTarget() const;
+	void SetLockedTarget(class AEnemyCharacter* NewTarget);
+	
+	//----------------------------------------------------------------------------------//
+	//									Death & Respawn
+	//----------------------------------------------------------------------------------//
+public: 
+	virtual void OnDeath(AActor* Killer) override;
+	//Shrines (checkpoints) call this
+	UFUNCTION(BlueprintCallable, Category = "Death") void SetRespawnPoint(const FTransform& NewPoint) { RespawnPoint = NewPoint; }
+private:
+	UPROPERTY(EditDefaultsOnly, Category = "Death") TObjectPtr<UAnimMontage> DeathMontage; //turn off Auto Blend Out so the body stays down
+	UPROPERTY(EditDefaultsOnly, Category = "Death") FName DeathStartSection = TEXT("Start");
+	UPROPERTY(EditDefaultsOnly, Category = "Death") FName DeathLoopSection = TEXT("Loop");
+	
+	UPROPERTY(EditDefaultsOnly, Category = "Death") TSubclassOf<class UDeathScreenWidget> DeathScreenClass;
+	
+	UPROPERTY(EditDefaultsOnly, Category = "Death") float RespawnDelay = 4.0f;
+	UPROPERTY(EditDefaultsOnly, Category = "Death") bool bLoseXPOnDeath = true; //souls-style tension
+	
+	UPROPERTY() TObjectPtr<class UDeathScreenWidget> DeathScreen;
+	
+	FTransform RespawnPoint;
+	FTimerHandle RespawnTimer;
+	
+	void Respawn();
+	
+	//----------------------------------------------------------------------------------//
+	//									Shrines
+	//----------------------------------------------------------------------------------//
+public:
+	void SetNearbyShrine(class ATideShrine* Shrine);
+	void ClearNearbyShrine(class ATideShrine* Shrine);
+	void OpenShrineMenu(class ATideShrine* Shrine);
+	void CloseShrineMenu();
+	bool IsShrineMenuOpen() const { return bShrineMenuOpen; }
+private:
+	UPROPERTY(EditDefaultsOnly, Category = "UI") TSubclassOf<class UShrineMenuWidget> ShrineMenuClass;
+	UPROPERTY() TObjectPtr<class UShrineMenuWidget> ShrineMenu;
+	TWeakObjectPtr<class ATideShrine> NearbyShrine;
+	bool bShrineMenuOpen = false;
+	
+	//----------------------------------------------------------------------------------//
+	//									Pause
+	//----------------------------------------------------------------------------------//
+public:
+	
+	void OpenPauseMenu();
+	void ClosePauseMenu();
+private:
+	UPROPERTY(EditDefaultsOnly, Category = "Input") class UInputAction* PauseAction;
+	
+	UPROPERTY(EditDefaultsOnly, Category = "UI") TSubclassOf<class UPauseMenuWidget> PauseMenuClass;
+	UPROPERTY() TObjectPtr<class UPauseMenuWidget> PauseMenu;
+	
+	bool bPauseMenuOpen = false;
+	void HandlePauseInput(const struct FInputActionValue& InputActionValue);
+	
+	//----------------------------------------------------------------------------------//
+	//									Save / Load
+	//----------------------------------------------------------------------------------//
+public:
+	//Shrines call this on rest
+	void SaveProgress();
+private:
+	void LoadProgress();
+	
+	//----------------------------------------------------------------------------------//
+	//									Attack tokens
+	//----------------------------------------------------------------------------------//
+public:
+	//Enemies ask before attacking - only MaxAttackers can attack at once
+	bool TryReserveAttackToken(AActor* Attacker);
+	void ReleaseAttackToken(AActor* Attacker);
+private:
+	UPROPERTY(EditDefaultsOnly, Category = "Combat") int32 MaxAttackers = 2;
+	TArray<TWeakObjectPtr<AActor>> AttackTokenHolders;
+	
+	//----------------------------------------------------------------------------------//
+	//									Getting hit
+	//----------------------------------------------------------------------------------//
+public:
+	virtual void OnHitReceived(AActor* Attacker, float Damage) override;
+private:
+	UPROPERTY(EditDefaultsOnly, Category = "Combat|Hit React") TSubclassOf<class UCameraShakeBase> HurtCameraShake;
+	UPROPERTY(EditDefaultsOnly, Category = "Combat|Hit React") TSubclassOf<class UCameraShakeBase> HeavyHurtCameraShake;
 };
