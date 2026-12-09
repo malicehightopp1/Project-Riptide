@@ -22,19 +22,44 @@ void UMeleeAttackAbility::ActivateAbility(const FGameplayAbilitySpecHandle Handl
 	ComboIndex = 0;
 	LastChainTime = -100.0f;
 	CurrentSwingTask = nullptr;
+	ResolveMoveset(); //weapon's montages/damage, or this ability's own
 
 	//No montage or can't pay the cost -> stop right away
-	if (!AttackMontage || !CommitAbility(Handle, ActorInfo, ActivationInfo))
+	if (!ActiveFirstSwing || !CommitAbility(Handle, ActorInfo, ActivationInfo))
 	{
 		EndAbility(Handle, ActorInfo, ActivationInfo, true, true);
 		return;
 	}
 
+	//Listen for the hitbox saying "I hit something" - stays alive across every swing of the combo
 	UAbilityTask_WaitGameplayEvent* WaitHit = UAbilityTask_WaitGameplayEvent::WaitGameplayEvent(this, CombatTags::Event_Melee_Hit, nullptr, /*OnlyTriggerOnce*/ false, /*OnlyMatchExact*/ true);
 	WaitHit->EventReceived.AddDynamic(this, &UMeleeAttackAbility::OnHitEvent);
 	WaitHit->ReadyForActivation();
 
-	PlaySwing(AttackMontage);
+	PlaySwing(ActiveFirstSwing);
+}
+
+void UMeleeAttackAbility::ResolveMoveset()
+{
+	ActiveFirstSwing = AttackMontage;
+	ActiveFollowUps = ComboFollowUps;
+	ActiveDamage = BaseDamage;
+	ActivePlayRate = PlayRate;
+
+	if (!bUseEquippedWeapon)
+	{
+		return;
+	}
+
+	const ABaseCharacter* Character = Cast<ABaseCharacter>(GetAvatarActorFromActorInfo());
+	const UWeaponData* Weapon = Character ? Character->GetCurrentWeapon() : nullptr;
+	if (Weapon && Weapon->LightAttack)
+	{
+		ActiveFirstSwing = Weapon->LightAttack;
+		ActiveFollowUps = Weapon->LightFollowUps;
+		ActiveDamage = Weapon->BaseDamage;
+		ActivePlayRate = Weapon->AttackSpeed;
+	}
 }
 
 #pragma region Combo

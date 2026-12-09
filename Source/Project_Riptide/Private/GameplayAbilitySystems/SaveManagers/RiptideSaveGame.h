@@ -28,6 +28,7 @@ public:
 	UPROPERTY() float Vitality = 1.0f;
 	UPROPERTY() float Endurance = 1.0f;
 	UPROPERTY() float Mind = 1.0f;
+	UPROPERTY() FSoftObjectPath WeaponAsset;
 
 	//Current affinity data asset 
 	UPROPERTY() FSoftObjectPath AffinityAsset;

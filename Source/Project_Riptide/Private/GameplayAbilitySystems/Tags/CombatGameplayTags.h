@@ -50,4 +50,5 @@ namespace CombatTags
 	
 	//Events
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Melee_Hit);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Item_EquipWeapon);
 }
