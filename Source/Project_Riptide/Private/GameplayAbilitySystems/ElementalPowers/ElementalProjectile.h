@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "GameplayTagContainer.h"
+#include "NiagaraSystem.h"
 #include "ElementalProjectile.generated.h"
 
 class UCombatGameplayAbility;
@@ -15,9 +16,6 @@ class UStaticMeshComponent;
 /**
  * A projectile fired by a power. It flies straight, damages the first character with an
  * Ability System Component that it touches, and disappears when it hits anything solid.
- *
- * Make a Blueprint child per element (BP_Projectile_Fireball, ...) to set the mesh and effects.
- * Speed is on the Movement component, size on the Collision component, lifetime is "Initial Life Span".
  */
 
 UCLASS()
@@ -34,6 +32,11 @@ public:
 protected:
 	virtual void BeginPlay() override;
 
+	UPROPERTY(EditAnywhere, Category = "Effects")
+	TObjectPtr<UNiagaraSystem> ImpactEffect;
+	
+	void PlayImpactEffect(const FVector& Location);
+	
 	UFUNCTION()
 	void OnProjectileOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor,
 		UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult);

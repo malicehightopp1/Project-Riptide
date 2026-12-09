@@ -441,6 +441,11 @@ void APlayerCharacter::Tick(float DeltaSeconds)
 	PC->SetControlRotation(FMath::RInterpTo(PC->GetControlRotation(), LookAt, DeltaSeconds, LockOnInterpSpeed));
 }
 
+AActor* APlayerCharacter::GetLockedTarget() const
+{
+	return LockedTarget.Get();
+}
+
 void APlayerCharacter::HandleLockOnInput(const struct FInputActionValue& InputActionValue)
 {
 	SetLockedTarget(LockedTarget.IsValid() ? nullptr : FindLockOnTarget()); //press again to unlock
@@ -529,6 +534,8 @@ void APlayerCharacter::OnDeath(AActor* Killer)
 
 void APlayerCharacter::Respawn()
 {
+	AttackTokenHolders.Reset();
+	
 	if (DeathScreen)
 	{
 		DeathScreen->RemoveFromParent();
@@ -608,6 +615,12 @@ void APlayerCharacter::HandleMoveInput(const struct FInputActionValue& InputActi
 	if (InputAction.SizeSquared() > 1.0f)
 	{
 		InputAction.Normalize();
+	}
+
+	if (InputAction.SizeSquared() > 0.09f && CombatAbilitySystemComponent && CombatAbilitySystemComponent->HasMatchingGameplayTag(CombatTags::State_CanMoveCancel))
+	{
+		const FGameplayTagContainer AttackTags(CombatTags::Ability_Attack);
+		CombatAbilitySystemComponent->CancelAbilities(&AttackTags);
 	}
 	
 	//This handles all movement and allows the player to move diagnally

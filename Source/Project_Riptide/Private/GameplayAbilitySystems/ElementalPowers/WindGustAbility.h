@@ -5,12 +5,12 @@
 #include "CoreMinimal.h"
 #include "GameplayAbilitySystems/GameplayAbilities/CombatGameplayAbility.h"
 #include "GameplayTagContainer.h"
+#include "NiagaraSystem.h"
 #include "WindGustAbility.generated.h"
 
 /**
- * Wind power: an instant blast in a cone in front of the player. Everything with an
- * Ability System Component inside the cone takes a little damage and is pushed away.
- * Make a Blueprint child (GA_Wind_Gust) and set the Input Tag (e.g. Input.Power).
+ * Wind power: an instant blast in a cone in front of the player. Everything
+ * inside the cone takes a little damage and is pushed away.
  */
 
 UCLASS()
@@ -25,6 +25,10 @@ public:
 		const FGameplayAbilityActivationInfo ActivationInfo,
 		const FGameplayEventData* TriggerEventData) override;
 
+	/** Played at the player, pointing along the cone. */
+	UPROPERTY(EditDefaultsOnly, Category = "Power|Effects")
+	TObjectPtr<UNiagaraSystem> GustEffect;
+	
 	/** Damage before PowerDamageMultiplier is applied. Wind is crowd control, so keep it low. */
 	UPROPERTY(EditDefaultsOnly, Category = "Power")
 	float BaseDamage = 10.f;

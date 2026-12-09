@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "GameplayAbilitySystems/Characters/BaseCharacter.h"
 #include "GameplayAbilitySystems/GameControllers/CombatGameInstance.h"
+#include "NiagaraSystem.h"
 #include "PlayerCharacter.generated.h"
 
 /**
@@ -132,6 +133,7 @@ public:
 	virtual void Tick(float DeltaSeconds) override;
 	
 	UFUNCTION(BlueprintPure, Category = "LockOn") bool IsLockedOn() const { return LockedTarget.IsValid(); }
+	AActor* GetLockedTarget() const;
 private:
 	
 	UPROPERTY(EditDefaultsOnly, Category = "Input") class UInputAction* LockOnAction;

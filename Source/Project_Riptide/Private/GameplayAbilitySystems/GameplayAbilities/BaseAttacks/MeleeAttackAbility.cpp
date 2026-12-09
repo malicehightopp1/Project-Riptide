@@ -2,10 +2,19 @@
 
 
 #include "GameplayAbilitySystems/GameplayAbilities/BaseAttacks/MeleeAttackAbility.h"
+
+#include "AIController.h"
+#include "EngineUtils.h"
 #include "GameplayAbilitySystems/Tags/CombatGameplayTags.h"
 #include "Abilities/Tasks/AbilityTask_PlayMontageAndWait.h"
 #include "Abilities/Tasks/AbilityTask_WaitGameplayEvent.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "GameplayAbilitySystems/Characters/BaseCharacter.h"
+#include "GameplayAbilitySystems/Characters/Enemies/EnemyCharacter.h"
+#include "GameplayAbilitySystems/Characters/Player/PlayerCharacter.h"
+
+class APlayerCharacter;
+class AAIController;
 
 void UMeleeAttackAbility::ActivateAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo, const FGameplayAbilityActivationInfo ActivationInfo, const FGameplayEventData* TriggerEventData)
 {
@@ -21,7 +30,6 @@ void UMeleeAttackAbility::ActivateAbility(const FGameplayAbilitySpecHandle Handl
 		return;
 	}
 
-	//Listen for the hitbox saying "I hit something" - stays alive across every swing of the combo
 	UAbilityTask_WaitGameplayEvent* WaitHit = UAbilityTask_WaitGameplayEvent::WaitGameplayEvent(this, CombatTags::Event_Melee_Hit, nullptr, /*OnlyTriggerOnce*/ false, /*OnlyMatchExact*/ true);
 	WaitHit->EventReceived.AddDynamic(this, &UMeleeAttackAbility::OnHitEvent);
 	WaitHit->ReadyForActivation();
@@ -32,8 +40,6 @@ void UMeleeAttackAbility::ActivateAbility(const FGameplayAbilitySpecHandle Handl
 #pragma region Combo
 void UMeleeAttackAbility::PlaySwing(UAnimMontage* Montage)
 {
-	//Detach the old swing first - when the new montage takes over, the old one reports "interrupted",
-	//and we don't want that to end the whole ability
 	if (CurrentSwingTask)
 	{
 		CurrentSwingTask->OnCompleted.RemoveAll(this);
@@ -52,6 +58,9 @@ void UMeleeAttackAbility::PlaySwing(UAnimMontage* Montage)
 	SwingTask->OnCancelled.AddDynamic(this, &UMeleeAttackAbility::OnMontageCancelled);
 	SwingTask->ReadyForActivation();
 	CurrentSwingTask = SwingTask;
+
+	//Every swing (first and follow-ups) re-aims and steps in
+	AimAndLunge();
 }
 
 void UMeleeAttackAbility::InputPressed(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo, const FGameplayAbilityActivationInfo ActivationInfo)
@@ -71,13 +80,11 @@ void UMeleeAttackAbility::InputPressed(const FGameplayAbilitySpecHandle Handle, 
 		return;
 	}
 
-	//Every follow-up costs stamina (if this ability has a cost) - out of stamina = combo ends
 	if (!CommitAbilityCost(Handle, ActorInfo, ActivationInfo))
 	{
 		return;
 	}
 
-	//Cancel the rest of this swing and blend straight into the next one
 	UAnimMontage* NextSwing = ComboFollowUps[ComboIndex];
 	++ComboIndex;
 	LastChainTime = Now;
@@ -85,12 +92,106 @@ void UMeleeAttackAbility::InputPressed(const FGameplayAbilitySpecHandle Handle, 
 }
 #pragma endregion Combo
 
+#pragma region Aim And Lunge
+static AActor* FindMeleeSoftTarget(const ACharacter* Attacker, const FVector& LookDirection, float Range)
+{
+	AActor* Best = nullptr;
+	float BestDistance = Range;
+
+	for (TActorIterator<AEnemyCharacter> It(Attacker->GetWorld()); It; ++It)
+	{
+		const UAbilitySystemComponent* EnemyASC = It->GetAbilitySystemComponent();
+		if (!EnemyASC || EnemyASC->HasMatchingGameplayTag(CombatTags::State_Dead))
+		{
+			continue;
+		}
+
+		const FVector ToEnemy = It->GetActorLocation() - Attacker->GetActorLocation();
+		const float Distance = ToEnemy.Size2D();
+		if (Distance > BestDistance || FVector::DotProduct(LookDirection, ToEnemy.GetSafeNormal2D()) < 0.3f)
+		{
+			continue; //too far, or not in front (about a 145 degree cone)
+		}
+
+		BestDistance = Distance;
+		Best = *It;
+	}
+	return Best;
+}
+
+void UMeleeAttackAbility::AimAndLunge()
+{
+	ACharacter* Character = Cast<ACharacter>(GetAvatarActorFromActorInfo());
+	if (!Character)
+	{
+		return;
+	}
+
+	//Where the player is pushing the stick (zero if nothing)
+	const FVector StickDirection = Character->GetLastMovementInputVector().GetSafeNormal2D();
+
+	AActor* Target = nullptr;
+	if (const APlayerCharacter* Player = Cast<APlayerCharacter>(Character))
+	{
+		Target = Player->GetLockedTarget();
+		if (!Target && SoftTargetRange > 0.0f)
+		{
+			const FVector Look = StickDirection.IsNearlyZero() ? Character->GetActorForwardVector().GetSafeNormal2D() : StickDirection;
+			Target = FindMeleeSoftTarget(Character, Look, SoftTargetRange);
+		}
+	}
+	else if (const AAIController* AI = Cast<AAIController>(Character->GetController()))
+	{
+		Target = AI->GetFocusActor();
+	}
+
+	FVector Direction = Character->GetActorForwardVector().GetSafeNormal2D();
+	if (bAimSwings)
+	{
+		if (Target)
+		{
+			Direction = (Target->GetActorLocation() - Character->GetActorLocation()).GetSafeNormal2D();
+		}
+		else if (!StickDirection.IsNearlyZero())
+		{
+			Direction = StickDirection;
+		}
+		Character->SetActorRotation(FRotator(0.0f, Direction.Rotation().Yaw, 0.0f));
+	}
+
+	float Distance = LungeDistance;
+	if (Target)
+	{
+		const float Gap = FVector::Dist2D(Target->GetActorLocation(), Character->GetActorLocation()) - LungeStopDistance;
+		Distance = FMath::Clamp(Gap, 0.0f, LungeDistance);
+	}
+
+	UCharacterMovementComponent* Movement = Character->GetCharacterMovement();
+	if (!Movement || Distance <= 1.0f || LungeDuration <= 0.0f)
+	{
+		return;
+	}
+
+	Movement->RemoveRootMotionSource(TEXT("AttackLunge")); //a fast combo replaces the last lunge instead of stacking
+
+	TSharedPtr<FRootMotionSource_ConstantForce> Lunge = MakeShared<FRootMotionSource_ConstantForce>();
+	Lunge->InstanceName = TEXT("AttackLunge");
+	Lunge->AccumulateMode = ERootMotionAccumulateMode::Additive; //adds on top of the animation's own motion
+	Lunge->Priority = 4;
+	Lunge->Force = Direction * (Distance / LungeDuration);
+	Lunge->Duration = LungeDuration;
+	Lunge->Settings.SetFlag(ERootMotionSourceSettingsFlags::IgnoreZAccumulate); //keep gravity
+	Lunge->FinishVelocityParams.Mode = ERootMotionFinishVelocityMode::ClampVelocity;
+	Lunge->FinishVelocityParams.ClampVelocity = 0.0f; //stop clean at the end of the step
+	Movement->ApplyRootMotionSource(Lunge);
+}
+#pragma endregion Aim And Lunge
+
 #pragma region Hit
 void UMeleeAttackAbility::OnHitEvent(FGameplayEventData Payload)
 {
 	AActor* Target = const_cast<AActor*>(Payload.Target.Get());
 
-	//Later hits in the combo hit harder (ComboIndex 0 = first swing)
 	if (!ApplyDamageToTarget(Target, BaseDamage * (1.0f + ComboStepBonus * ComboIndex)))
 	{
 		return; //friendly, dead or dodging - no hit feel either
@@ -110,7 +211,7 @@ void UMeleeAttackAbility::OnHitEvent(FGameplayEventData Payload)
 	{
 		if (APlayerController* PC = Cast<APlayerController>(Attacker->GetController()))
 		{
-			PC->ClientStartCameraShake(HitCameraShake);
+			PC->ClientStartCameraShake(HitCameraShake, 1.0f + 0.5f * ComboIndex); //hit 1 = x1, hit 2 = x1.5, finisher = x2
 		}
 	}
 }

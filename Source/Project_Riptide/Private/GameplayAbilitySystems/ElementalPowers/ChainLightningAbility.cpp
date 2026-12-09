@@ -11,6 +11,8 @@
 #include "Engine/OverlapResult.h"
 #include "GameFramework/Controller.h"
 #include "GameFramework/Pawn.h"
+#include "NiagaraFunctionLibrary.h"
+#include "NiagaraComponent.h"
 
 namespace
 {
@@ -119,6 +121,19 @@ void UChainLightningAbility::ActivateAbility(
 		ApplyDamageToTarget(Current, Damage, true, AffinityTag);
 
 		const FVector TargetPoint = Current->GetActorLocation();
+		if (BoltEffect)
+		{
+			if (UNiagaraComponent* Bolt = UNiagaraFunctionLibrary::SpawnSystemAtLocation(World, BoltEffect, BoltStart))
+			{
+				Bolt->SetVariableVec3(TEXT("BeamEnd"), TargetPoint);
+			}
+		}
+		
+		if (HitEffect)
+		{
+			UNiagaraFunctionLibrary::SpawnSystemAtLocation(World, HitEffect, TargetPoint);
+		}
+		
 		if (bDrawDebugBolt)
 		{
 			DrawDebugLine(World, BoltStart, TargetPoint, FColor::Yellow, false, 0.4f, 0, 6.f);

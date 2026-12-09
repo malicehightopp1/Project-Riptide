@@ -5,12 +5,12 @@
 #include "CoreMinimal.h"
 #include "GameplayAbilitySystems/GameplayAbilities/CombatGameplayAbility.h"
 #include "GameplayTagContainer.h"
+#include "NiagaraSystem.h"
 #include "ChainLightningAbility.generated.h"
 
 /**
  * Lightning power: an instant bolt that hits the nearest target in front of the player, then
  * jumps to other targets close to it. Each jump does less damage.
- * Make a Blueprint child (GA_Lightning_Chain) and set the Input Tag (e.g. Input.Power).
  */
 
 
@@ -26,6 +26,14 @@ public:
 		const FGameplayAbilityActivationInfo ActivationInfo,
 		const FGameplayEventData* TriggerEventData) override;
 
+	/** A beam played from one point to the next. Needs a vector User parameter named "BeamEnd". */
+	UPROPERTY(EditDefaultsOnly, Category = "Power|Effects")
+	TObjectPtr<UNiagaraSystem> BoltEffect;
+
+	/** Played on every enemy the bolt hits. */
+	UPROPERTY(EditDefaultsOnly, Category = "Power|Effects")
+	TObjectPtr<UNiagaraSystem> HitEffect;
+	
 	/** Damage of the first hit, before PowerDamageMultiplier. */
 	UPROPERTY(EditDefaultsOnly, Category = "Power")
 	float BaseDamage = 20.f;

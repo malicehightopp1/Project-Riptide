@@ -3,7 +3,9 @@
 
 #include "GameplayAbilitySystems/ElementalPowers/RockWall.h"
 
+#include "NiagaraFunctionLibrary.h"
 #include "Components/SceneComponent.h"
+#include "NiagaraFunctionLibrary.h"
 #include "Components/StaticMeshComponent.h"
 
 ARockWall::ARockWall()
@@ -35,6 +37,10 @@ void ARockWall::BeginPlay()
 
 	// Where the spawner placed us is the ground. Start buried.
 	GroundLocation = GetActorLocation();
+	if (RiseEffect)
+	{
+		UNiagaraFunctionLibrary::SpawnSystemAtLocation(this, RiseEffect, GroundLocation);
+	}
 	SetActorLocation(GroundLocation - FVector(0.f, 0.f, RiseDepth));
 }
 

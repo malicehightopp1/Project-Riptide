@@ -13,7 +13,9 @@ namespace CombatTags
 	UE_DEFINE_GAMEPLAY_TAG(State_SuperArmor, "State.SuperArmor");
 	UE_DEFINE_GAMEPLAY_TAG(State_Dodging, "State.Dodging");
 	UE_DEFINE_GAMEPLAY_TAG(State_Drinking, "State.Drinking");
+	UE_DEFINE_GAMEPLAY_TAG(State_CanMoveCancel, "State.CanMoveCancel");
 	
+	UE_DEFINE_GAMEPLAY_TAG(Ability_Attack, "Ability.Attack"); 
 	UE_DEFINE_GAMEPLAY_TAG(Ability_Attack_Light, "Ability.Attack.Light");
 	UE_DEFINE_GAMEPLAY_TAG(Ability_Attack_Ranged, "Ability.Attack.Ranged");
 	UE_DEFINE_GAMEPLAY_TAG(Ability_Attack_Slam, "Ability.Attack.Slam");
