@@ -7,6 +7,7 @@
 #include "AbilitySystemInterface.h"
 #include "GameplayAbilitySystems/AbilitySystemComponent/CombatAbilitysystemComponent.h"
 #include "GameplayAbilitySystems/AttributeSets/CombatAttributeSet.h"
+#include "GameplayAbilitySystems/Weapons/WeaponData.h"
 #include "GameplayAbilitySystems/Widgets/DamageNumberWidget.h"
 #include "BaseCharacter.generated.h"
 
@@ -121,4 +122,19 @@ public:
 	//									Hitbox
 	//----------------------------------------------------------------------------------//
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Combat") TObjectPtr<class UMeleeHitBoxComponent> MeleeHitbox;
+	
+	//----------------------------------------------------------------------------------//
+	//									Weapon
+	//----------------------------------------------------------------------------------//
+	
+public:
+	UFUNCTION(BlueprintCallable, Category = "Weapon") void EquipWeapon(UWeaponData* NewWeapon);
+	UFUNCTION(BlueprintPure, Category = "Weapon") UWeaponData* GetCurrentWeapon() const;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Weapon") TObjectPtr<UStaticMeshComponent> WeaponMesh;
+	
+	UPROPERTY(EditDefaultsOnly, Category = "Weapon") TObjectPtr<UWeaponData> StartingWeapon;
+private:
+	UPROPERTY() TObjectPtr<UWeaponData> CurrentWeapon;
+	FActiveGameplayEffectHandle WeaponEffectHandle;
 };

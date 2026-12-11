@@ -13,18 +13,55 @@ UMeleeHitBoxComponent::UMeleeHitBoxComponent()
 	PrimaryComponentTick.bStartWithTickEnabled = false; //only ticks while a swing is active
 }
 
-void UMeleeHitBoxComponent::BeginTrace(float RadiusOverride)
+void UMeleeHitBoxComponent::SetWeapon(USceneComponent* InWeaponSource, FName InStartSocket, FName InEndSocket, float InRadius)
 {
-	if (!TraceSource)
+	EndTrace(); //never swap mid-swing
+	WeaponSource = InWeaponSource;
+	WeaponStartSocket = InStartSocket;
+	WeaponEndSocket = InEndSocket;
+	WeaponRadius = InRadius;
+}
+
+void UMeleeHitBoxComponent::BeginTrace(float RadiusOverride, FName StartSocketOverride, FName EndSocketOverride)
+{
+	float BaseRadius = DefaultRadius;
+	if (!StartSocketOverride.IsNone() && !EndSocketOverride.IsNone())
 	{
-		UE_LOG(LogTemp, Error, TEXT("[HITBOX] %s has no TraceSource"), *GetNameSafe(GetOwner()));
+		ActiveSource = TraceSource;
+		ActiveStartSocket = StartSocketOverride;
+		ActiveEndSocket = EndSocketOverride;
+	}
+	else if (WeaponSource)
+	{
+		ActiveSource = WeaponSource;
+		ActiveStartSocket = WeaponStartSocket;
+		ActiveEndSocket = WeaponEndSocket;
+		if (WeaponRadius > 0.0f)
+		{
+			BaseRadius = WeaponRadius;
+		}
+	}
+	else
+	{
+		ActiveSource = TraceSource;
+		ActiveStartSocket = StartSocket;
+		ActiveEndSocket = EndSocket;
+	}
+
+	if (!ActiveSource)
+	{
+		UE_LOG(LogTemp, Error, TEXT("[HITBOX] %s has nothing to trace (no body mesh or weapon)"), *GetNameSafe(GetOwner()));
 		return;
 	}
 
-	ActiveRadius = RadiusOverride > 0.0f ? RadiusOverride : DefaultRadius;
+	if (!ActiveSource->DoesSocketExist(ActiveStartSocket) || !ActiveSource->DoesSocketExist(ActiveEndSocket))
+	{
+		UE_LOG(LogTemp, Warning, TEXT("[HITBOX] %s: socket '%s' or '%s' not found on %s"), *GetNameSafe(GetOwner()), *ActiveStartSocket.ToString(), *ActiveEndSocket.ToString(), *GetNameSafe(ActiveSource));
+	}
+
+	ActiveRadius = RadiusOverride > 0.0f ? RadiusOverride : BaseRadius;
 	HitThisSwing.Reset();
 	SampleBladePoints(PreviousPoints);
-	USkeletalMeshComponent* SkelMesh = Cast<USkeletalMeshComponent>(TraceSource);
 	bTracing = true;
 	SetComponentTickEnabled(true);
 }
@@ -39,8 +76,13 @@ void UMeleeHitBoxComponent::EndTrace()
 void UMeleeHitBoxComponent::SampleBladePoints(TArray<FVector>& Out) const
 {
 	Out.Reset();
-	const FVector Start = TraceSource->GetSocketLocation(StartSocket);
-	const FVector End = TraceSource->GetSocketLocation(EndSocket);
+	if (!ActiveSource)
+	{
+		return;
+	}
+
+	const FVector Start = ActiveSource->GetSocketLocation(ActiveStartSocket);
+	const FVector End = ActiveSource->GetSocketLocation(ActiveEndSocket);
 
 	for (int32 i = 0; i < PointsAlongBlade; ++i)
 	{
@@ -52,7 +94,7 @@ void UMeleeHitBoxComponent::SampleBladePoints(TArray<FVector>& Out) const
 void UMeleeHitBoxComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
 {
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
-	if (!bTracing || !TraceSource)
+	if (!bTracing || !ActiveSource)
 	{
 		return;
 	}
@@ -64,7 +106,6 @@ void UMeleeHitBoxComponent::TickComponent(float DeltaTime, ELevelTick TickType, 
 	const FCollisionObjectQueryParams ObjectParams(ECC_Pawn); //only look for characters
 	const FCollisionShape Sphere = FCollisionShape::MakeSphere(ActiveRadius);
 
-	//Sweep each point from where it WAS to where it IS - fast swings can't skip through enemies
 	for (int32 i = 0; i < CurrentPoints.Num() && i < PreviousPoints.Num(); ++i)
 	{
 		TArray<FHitResult> Hits;
@@ -93,8 +134,6 @@ void UMeleeHitBoxComponent::HandleHit(const FHitResult& Hit)
 		return;
 	}
 	HitThisSwing.Add(HitActor);
-
-	UE_LOG(LogTemp, Warning, TEXT("[HITBOX] %s hit %s"), *GetNameSafe(GetOwner()), *GetNameSafe(HitActor));
 
 	//Tell our own ASC "I hit something" - the attack ability is listening for this
 	FGameplayEventData Payload;

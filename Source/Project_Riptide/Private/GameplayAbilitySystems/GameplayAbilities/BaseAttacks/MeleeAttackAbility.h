@@ -52,4 +52,16 @@ private:
 	UPROPERTY() TObjectPtr<UAbilityTask_PlayMontageAndWait> CurrentSwingTask;
 	int32 ComboIndex = 0;    
 	float LastChainTime = -100.0f;
+	
+protected:
+	UPROPERTY(EditDefaultsOnly, Category = "Attack|Weapon") bool bUseEquippedWeapon = false;
+	
+private:
+	void ResolveMoveset();
+	
+	UPROPERTY() TObjectPtr<UAnimMontage> ActiveFirstSwing;
+	UPROPERTY() TArray<TObjectPtr<UAnimMontage>> ActiveFollowUps;
+	
+	float ActiveDamage = 0.0f;
+	float ActivePlayRate = 1.0f;
 };

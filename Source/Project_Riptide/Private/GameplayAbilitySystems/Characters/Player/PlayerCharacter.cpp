@@ -835,6 +835,7 @@ void APlayerCharacter::SaveProgress()
 	if (const UAffinityComponent* Affinity = FindComponentByClass<UAffinityComponent>())
 	{
 		Save->AffinityAsset = FSoftObjectPath(Affinity->GetCurrentAffinityData()); //null = empty path
+		Save->WeaponAsset = FSoftObjectPath(GetCurrentWeapon());
 	}
 
 	Save->RespawnTransform = RespawnPoint;

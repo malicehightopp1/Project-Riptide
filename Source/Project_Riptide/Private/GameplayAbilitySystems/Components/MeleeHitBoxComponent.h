@@ -14,13 +14,12 @@ class UMeleeHitBoxComponent : public UActorComponent
 public:
 	UMeleeHitBoxComponent();
 
-	//The mesh the sockets are on (character mesh for fists, weapon mesh later)
 	void SetTraceSource(USceneComponent* InSource) { TraceSource = InSource; }
 
-	//Called by the ANS_MeleeTrace notify in attack montages
-	void BeginTrace(float RadiusOverride = -1.0f);
-	void EndTrace();
+	void SetWeapon(USceneComponent* InWeaponSource, FName InStartSocket, FName InEndSocket, float InRadius);
 
+	void BeginTrace(float RadiusOverride = -1.0f, FName StartSocketOverride = NAME_None, FName EndSocketOverride = NAME_None);
+	void EndTrace();
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 
 	UPROPERTY(EditAnywhere, Category = "Melee") FName StartSocket = TEXT("TraceStart");
@@ -33,11 +32,19 @@ private:
 	void SampleBladePoints(TArray<FVector>& Out) const;
 	void HandleHit(const FHitResult& Hit);
 
-	UPROPERTY() TObjectPtr<USceneComponent> TraceSource;
+	UPROPERTY() TObjectPtr<USceneComponent> TraceSource;  //body mesh
+	UPROPERTY() TObjectPtr<USceneComponent> WeaponSource; //equipped weapon mesh (null = unarmed)
+	FName WeaponStartSocket;
+	FName WeaponEndSocket;
+	float WeaponRadius = -1.0f;
 
-	TArray<FVector> PreviousPoints;           //where the blade was last frame
+	//What the swing in progress is tracing
+	UPROPERTY() TObjectPtr<USceneComponent> ActiveSource;
+	FName ActiveStartSocket;
+	FName ActiveEndSocket;
+
+	TArray<FVector> PreviousPoints;       
 	TSet<TWeakObjectPtr<AActor>> HitThisSwing; //so one swing only hits each enemy once
 	float ActiveRadius = 0.0f;
 	bool bTracing = false;
-		
 };

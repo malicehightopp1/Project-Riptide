@@ -43,4 +43,5 @@ namespace CombatTags
 	UE_DEFINE_GAMEPLAY_TAG(Data_Restore, "Data.Restore");
 	
 	UE_DEFINE_GAMEPLAY_TAG(Event_Melee_Hit, "Event.Melee.Hit");
+	UE_DEFINE_GAMEPLAY_TAG(Event_Item_EquipWeapon, "Event.Item.EquipWeapon");
 }

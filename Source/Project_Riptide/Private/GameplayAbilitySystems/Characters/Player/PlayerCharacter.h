@@ -6,6 +6,7 @@
 #include "GameplayAbilitySystems/Characters/BaseCharacter.h"
 #include "GameplayAbilitySystems/GameControllers/CombatGameInstance.h"
 #include "NiagaraSystem.h"
+#include "GameplayAbilitySystems/Weapons/WeaponData.h"
 #include "PlayerCharacter.generated.h"
 
 /**

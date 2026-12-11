@@ -42,6 +42,11 @@ ABaseCharacter::ABaseCharacter(const FObjectInitializer& ObjectInitializer) : Su
 	GetMesh()->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
 	
 	MeleeHitbox = CreateDefaultSubobject<UMeleeHitBoxComponent>(TEXT("MeleeHitbox"));
+	
+	//weapons
+	WeaponMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("WeaponMesh"));
+	WeaponMesh->SetupAttachment(GetMesh());
+	WeaponMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision); //the hitbox does the hitting
 }
 
 void ABaseCharacter::ApplyEffectToSelf(TSubclassOf<UGameplayEffect> EffectClass, float Level)
@@ -52,7 +57,7 @@ void ABaseCharacter::ApplyEffectToSelf(TSubclassOf<UGameplayEffect> EffectClass,
 	}
 
 	FGameplayEffectContextHandle Context = CombatAbilitySystemComponent->MakeEffectContext();
-	Context.AddSourceObject(this);
+	Context.AddSourceObject(this);	
 
 	const FGameplayEffectSpecHandle Spec = CombatAbilitySystemComponent->MakeOutgoingSpec(EffectClass, Level, Context);
 	if (Spec.IsValid())
@@ -192,6 +197,7 @@ void ABaseCharacter::ApplyStartupEffects()
 	
 	GrantStartupAbilities();   
 	
+	EquipWeapon(StartingWeapon);
 	OnAbilitySystemInitialized();
 }
 
@@ -203,6 +209,7 @@ UAbilitySystemComponent* ABaseCharacter::GetAbilitySystemComponent() const
 	return CombatAbilitySystemComponent;
 }
 #pragma endregion Getters and setters
+
 #pragma region Hit Reactions
 bool ABaseCharacter::IsHeavyHit(float Damage) const
 {
@@ -280,3 +287,54 @@ void ABaseCharacter::OnHitReceived(AActor* Attacker, float Damage)
 	}
 }
 #pragma endregion Hit Reactions
+
+#pragma region Weapon
+UWeaponData* ABaseCharacter::GetCurrentWeapon() const
+{
+	return CurrentWeapon;
+}
+
+void ABaseCharacter::EquipWeapon(UWeaponData* NewWeapon)
+{
+	//Take off the old weapon's stat effect
+	if (CombatAbilitySystemComponent && WeaponEffectHandle.IsValid())
+	{
+		CombatAbilitySystemComponent->RemoveActiveGameplayEffect(WeaponEffectHandle);
+		WeaponEffectHandle.Invalidate();
+	}
+
+	CurrentWeapon = NewWeapon;
+
+	//Put it in the hand
+	WeaponMesh->SetStaticMesh(NewWeapon ? NewWeapon->WorldMesh.Get() : nullptr);
+	if (NewWeapon)
+	{
+		WeaponMesh->AttachToComponent(GetMesh(), FAttachmentTransformRules::SnapToTargetNotIncludingScale, NewWeapon->AttachSocket);
+	}
+
+	//Swings now trace the weapon
+	if (MeleeHitbox)
+	{
+		if (NewWeapon)
+		{
+			MeleeHitbox->SetWeapon(WeaponMesh, NewWeapon->TraceStartSocket, NewWeapon->TraceEndSocket, NewWeapon->TraceRadius);
+		}
+		else
+		{
+			MeleeHitbox->SetWeapon(nullptr, NAME_None, NAME_None, -1.0f);
+		}
+	}
+
+	//New weapon's stat effect
+	if (NewWeapon && NewWeapon->EquipEffect && CombatAbilitySystemComponent)
+	{
+		FGameplayEffectContextHandle Context = CombatAbilitySystemComponent->MakeEffectContext();
+		Context.AddSourceObject(this);
+		const FGameplayEffectSpecHandle Spec = CombatAbilitySystemComponent->MakeOutgoingSpec(NewWeapon->EquipEffect, 1.0f, Context);
+		if (Spec.IsValid())
+		{
+			WeaponEffectHandle = CombatAbilitySystemComponent->ApplyGameplayEffectSpecToSelf(*Spec.Data.Get());
+		}
+	}
+}
+#pragma endregion Weapon

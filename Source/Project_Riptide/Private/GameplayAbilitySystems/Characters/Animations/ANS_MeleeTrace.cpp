@@ -18,7 +18,7 @@ void UANS_MeleeTrace::NotifyBegin(USkeletalMeshComponent* MeshComp, UAnimSequenc
 
 	if (UMeleeHitBoxComponent* Hitbox = FindHitbox(MeshComp))
 	{
-		Hitbox->BeginTrace(RadiusOverride);
+		Hitbox->BeginTrace(RadiusOverride, StartSocketOverride, EndSocketOverride);
 	}
 }
 

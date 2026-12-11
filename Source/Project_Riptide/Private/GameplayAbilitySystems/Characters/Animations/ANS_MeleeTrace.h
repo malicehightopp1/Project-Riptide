@@ -14,8 +14,12 @@ class UANS_MeleeTrace : public UAnimNotifyState
 {
 	GENERATED_BODY()
 public:
-	//Per-attack hitbox size. -1 = use the component's DefaultRadius
+	//Per-attack hitbox size. -1 = the weapon's (or component's) radius
 	UPROPERTY(EditAnywhere, Category = "Melee") float RadiusOverride = -1.0f;
+
+	//Body-part attacks: bone/socket names on the CHARACTER mesh. Both empty = use the weapon
+	UPROPERTY(EditAnywhere, Category = "Melee") FName StartSocketOverride;
+	UPROPERTY(EditAnywhere, Category = "Melee") FName EndSocketOverride;
 
 	virtual void NotifyBegin(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation, float TotalDuration, const FAnimNotifyEventReference& EventReference) override;
 	virtual void NotifyEnd(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation, const FAnimNotifyEventReference& EventReference) override;
